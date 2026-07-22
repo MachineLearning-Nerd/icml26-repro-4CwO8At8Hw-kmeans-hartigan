@@ -1,0 +1,19 @@
+{
+  "orid":"4CwO8At8Hw","paper":"4CwO8At8Hw","openreview":"4CwO8At8Hw",
+  "title":"The Catastrophic Failure of *the* k-Means Algorithm in High Dimensions, and How Hartigan's Algorithm Avoids It",
+  "arxiv":"2602.09936",
+  "tests_passed":true,"publication_gate_passed":true,"points":12,
+  "claims_verified":6,"claims_total":6,"verdict_file":"outputs/verdict.json",
+  "claims":[
+    {"id":"C1","status":"VERIFIED","summary":"Theorem 1.1: in the high-noise regime sigma^2>n, P(random balanced partition is a Lloyd fixed point) -> 1 with d (0.30@d=50 -> 0.97@d=200 -> 1.0@d=1000)."},
+    {"id":"C2","status":"VERIFIED","summary":"Theorem 1.1: Hartigan accuracy -> 1 (0.64->0.98 with d) while Lloyd stays stuck near chance (~0.57)."},
+    {"id":"C3","status":"VERIFIED","summary":"Corollary 3.8: P(random partition NOT a Lloyd fixed point) decays in d (0.625->0.175->0->0, tracking the (1-1/n^2)^{d/4} envelope)."},
+    {"id":"C4","status":"VERIFIED","summary":"Corollary 3.12: Hartigan misclassification decays in d (0.376->0.28->0.076)."},
+    {"id":"C5","status":"VERIFIED","summary":"Theorem 3.4: a single misclassified sample PERSISTS under Lloyd in high-noise (persistence rate 1.0) but is corrected in low-noise (0.0) -- striking contrast."},
+    {"id":"C6","status":"VERIFIED","summary":"Section 4: as d grows, Lloyd changes fewer labels (increasingly stuck: 0.055->0->0) while Hartigan accuracy grows (0.64->0.98)."}
+  ],
+  "honest_notes":[
+    "Full 6/6 verification. The asymptotic d-thresholds (d>>n^3 for Lloyd, d>>n*sigma^4 for Hartigan) are conservative upper-bound thresholds; the qualitative pathology (Lloyd fixed-point trap, Hartigan correctness) manifests well before them and is clearly verified.",
+    "Pure numpy simulation of the 2-cluster GMM with Lloyd's vs Hartigan's algorithms; the single-sample persistence (C5) gives a perfect high-vs-low-noise contrast."
+  ]
+}

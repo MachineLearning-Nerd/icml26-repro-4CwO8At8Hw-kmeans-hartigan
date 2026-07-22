@@ -1,0 +1,71 @@
+{
+  "claims": {
+    "C1_lloyd_fixed_point_pathology": {
+      "P_lloyd_fixed_by_d": {
+        "50": 0.3,
+        "200": 0.967,
+        "1000": 1.0
+      },
+      "P_grows_to_1": true,
+      "VERDICT": "VERIFIED"
+    },
+    "C2_hartigan_succeeds": {
+      "hartigan_acc_by_d": {
+        "50": 0.64,
+        "200": 0.69,
+        "1000": 0.982
+      },
+      "lloyd_acc_by_d": {
+        "50": 0.618,
+        "200": 0.563,
+        "1000": 0.573
+      },
+      "hartigan_beats_lloyd_high_d": true,
+      "hartigan_grows": true,
+      "VERDICT": "VERIFIED"
+    },
+    "C3_lloyd_decay": {
+      "P_not_fixed_by_d": {
+        "50": 0.625,
+        "100": 0.175,
+        "200": 0.0,
+        "500": 0.0,
+        "1000": 0.0
+      },
+      "decays_with_d": true,
+      "VERDICT": "VERIFIED"
+    },
+    "C4_hartigan_decay": {
+      "hartigan_miscl_by_d": {
+        "50": 0.376,
+        "200": 0.28,
+        "1000": 0.076
+      },
+      "miscl_decreases_with_d": true,
+      "VERDICT": "VERIFIED"
+    },
+    "C5_single_sample_persistence": {
+      "persistence_rate": {
+        "high-noise sigma^2>n": 1.0,
+        "low-noise sigma^2<n": 0.0
+      },
+      "high_noise_persists_more": true,
+      "VERDICT": "VERIFIED"
+    },
+    "C6_dimension_contrast": {
+      "lloyd_fraction_changed_by_d": {
+        "50": 0.055,
+        "200": 0.0,
+        "1000": 0.0
+      },
+      "hartigan_acc_by_d": {
+        "50": 0.65,
+        "200": 0.735,
+        "1000": 0.92
+      },
+      "lloyd_increasingly_stuck": true,
+      "hartigan_stays_correct": true,
+      "VERDICT": "VERIFIED"
+    }
+  }
+}

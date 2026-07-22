@@ -1,0 +1,1146 @@
+ 
+ [2602.09936] The Catastrophic Failure of the 𝑘-Means Algorithm in High Dimensions, and How Hartigan’s Algorithm Avoids It 
+ The Catastrophic Failure of the k k -Means Algorithm in High Dimensions, 
+ and How Hartigan’s Algorithm Avoids It 
+ Roy R. Lederman
+ David Silva-Sánchez
+ Ziling Chen
+ Gilles Mordant
+ Amnon Balanov
+ Tamir Bendory
+ Abstract 
+ Lloyd’s k k -means algorithm is one of the most widely used clustering methods. We prove that in high-dimensional, high-noise settings, the algorithm exhibits catastrophic failure: with high probability, essentially every partition of the data is a fixed point. Consequently, Lloyd’s algorithm simply returns its initial partition — even when the underlying clusters are trivially recoverable by other methods. In contrast, we prove that Hartigan’s k k -means algorithm does not exhibit this pathology. Our results show the stark difference between these algorithms and offer a theoretical explanation for the empirical difficulties often observed with k k -means in high dimensions. 
+ k-means, Clustering, Lloyd’s Algorithm, Hartigan’s Algorithm, High-Dimensional Statistics, Fixed Points, Gaussian Mixture Model, Signal-to-Noise Ratio
+ Figure 1 : Normalized mutual information (NMI; see Definition  A.13 ) between the ground-truth
+partition and the output of each clustering algorithm.
+Each entry reports the mean over 100 100 independent trials: in each trial, we sample data from the Gaussian mixture model (GMM) in Model  2.1 (generalized to K ≥ 2 K\geq 2 ) with τ 2 = 1.0 \tau^{2}=1.0 and 20 20 samples per class, and run each algorithm until
+convergence. The results illustrate that in the high-noise, high-dimensional regime, Lloyd’s k k -means performs poorly
+relative to the other methods. In contrast, Hartigan’s algorithm achieves performance comparable to spectral clustering and
+semidefinite-programming (SDP) based clustering.
+See Section  4.1 for details.
+ 1 Introduction 
+ Clustering is a core problem in statistics and machine learning. One of the most common formulations of this problem is k k -means (MacQueen, 1967 ) , which aims to minimize intra-cluster variance; see Bock ( 2008 ) for a historical account. Solutions to the k k -means problem are typically approximated using Lloyd’s iterative k k -means algorithm  (Lloyd, 1982 ; Forgy, 1965 ) , which is so synonymous with the problem that it is referred to as the k k -means algorithm. To this day, the latter is still considered one of the most important algorithms in data analysis (Wu et al. , 2008 ) . 
+ However, with the rise of high-dimensional data analysis applications, such as gene expression, text analysis, and imaging, it has been observed that Lloyd’s k k -means algorithm encounters difficulties in high-dimensional settings (e.g., Hartigan, 1975 ; Steinley, 2006 ; Zha et al. , 2001 ; Ding and He, 2004 ).
+In this paper, we prove that these difficulties reflect a critical problem that leads to a catastrophic failure of the algorithm even in very easy problems .
+To complete the picture, we also prove that Hartigan’s k k -means algorithm (Hartigan, 1975 ) , a greedy variant of Lloyd’s algorithm, succeeds where Lloyd’s algorithm fails. 
+ 1.1 Main Results 
+ The following is an abridged version of the results, omitting some of the nuances from the full statements in Section  2.1 , Corollary  3.8 , and Corollary  3.12 . 
+ Theorem 1.1 (Informal: high-noise, high-dimensional, finite-sample behavior of Lloyd vs. Hartigan) . 
+ Consider n ∈ ℕ n\in\mathbb{N} observed samples x 1 , … , x n x_{1},\dots,x_{n} from a two-cluster ( K = 2 K=2 ) Gaussian mixture model in ℝ d \mathbb{R}^{d} , with standard normally distributed means μ 1 ⋆ , μ 2 ⋆ ∈ ℝ d \mu_{1}^{\star},\mu_{2}^{\star}\in\mathbb{R}^{d} and isotropic noise covariance σ 2 ​ I d \sigma^{2}I_{d} .
+Let ℱ Lloyd \mathcal{F}_{\mathrm{Lloyd}} denote the event that all (but exceptionally unbalanced) partitions are a fixed point of Lloyd’s algorithm, and let ℱ Hart \mathcal{F}_{\mathrm{Hart}} denote the event that there exists an incorrect partition that is a fixed point of Hartigan’s algorithm.
+Then, for σ 2 > n \sigma^{2}>n , 
+ 1 − ℙ ​ ( ℱ Lloyd ) \displaystyle 1-\mathbb{P}(\mathcal{F}_{\mathrm{Lloyd}}) 
+ ≲ 2 n ​ n ​ ( 1 − 1 n 2 ) d / 4 , \displaystyle\ \lesssim\ 2^{n}\,n\left(1-\frac{1}{n^{2}}\right)^{d/4}, 
+ (1) 
+ ℙ ​ ( ℱ Hart ) \displaystyle\mathbb{P}(\mathcal{F}_{\mathrm{Hart}}) 
+ ≲ 2 n ​ ( 1 − 1 4 ​ σ 4 ) d / 4 , \displaystyle\ \lesssim\ 2^{n}\left(1-\frac{1}{4\sigma^{4}}\right)^{d/4}, 
+ (2) 
+ which yield the contrasting behaviors as d , n → ∞ d,n\to\infty : 
+ ℙ ​ ( ℱ Lloyd ) → 1 \displaystyle\mathbb{P}(\mathcal{F}_{\mathrm{Lloyd}})\to 1\quad 
+ if d ≳ n 3 , \displaystyle\text{if}\quad d\gtrsim n^{3}, 
+ (3) 
+ ℙ ​ ( ℱ Hart ) → 0 \displaystyle\mathbb{P}(\mathcal{F}_{\mathrm{Hart}})\to 0\quad 
+ if d ≳ n ​ σ 4 , \displaystyle\text{if}\quad d\gtrsim n\sigma^{4}, 
+ (4) 
+ where a ≲ b a\lesssim b means that there exists some C > 0 C>0 such that a ≤ C ​ b a\leq Cb . 
+ That is, in the high-noise, high-dimensional regime of Theorem  1.1 and Corollary  3.8 , nearly every partition is already a fixed point of Lloyd’s update map . Since Lloyd’s algorithm terminates at fixed points, this has a direct algorithmic implication: with high probability, for essentially any initialization (except extremely unbalanced ones), Lloyd’s algorithm halts after the first update and returns the same partition, i.e., it makes essentially no progress beyond its initialization. 
+ It is tempting to attribute this phenomenon to an inherent geometric degeneracy in high dimensions (e.g., “all distances are nearly equal”), suggesting that meaningful clustering is impossible in this regime. However, our results for Hartigan’s algorithm and the accompanying experiments show that this conclusion is incorrect: in the appropriate regime, even when Lloyd’s algorithm becomes stuck at its initialization, a greedy local-improvement dynamics can still avoid spurious fixed points and recover the correct clustering with high probability. 
+ In particular, since Hartigan’s algorithm monotonically decreases the k k -means objective and is guaranteed to terminate at a fixed point, Theorem  1.1 and Corollary  3.12 imply that, in the high-noise, high-dimensional regime, with high probability there are no incorrect fixed points . Consequently, from essentially any initialization, Hartigan’s algorithm terminates at the correct partition. 
+ 1.2 Main Empirical Results 
+ To place the phenomena in wider context, we compare Lloyd’s and Hartigan’s algorithms with several alternative clustering approaches: (i) PCA+  k k -means, which first applies PCA and then runs Lloyd in the reduced space (Zha et al. , 2001 ; Ding and He, 2004 ) ; (ii) a semidefinite-programming (SDP) relaxation from the modern family of k k -means SDPs (Peng and Wei, 2007 ) ; and (iii) a spectral clustering algorithm (Shi and Malik, 2000 ; Ng et al. , 2001 ) . We note that the latter is not designed for the same objective, and the latter two are computationally less scalable with n n . 
+ Figure  1 presents a summary of numerical experiments comparing these algorithms; see detailed description in Section  4.1 .
+Across all K K , Lloyd’s algorithm exhibits a pronounced failure region (low normalized mutual information (NMI)) that persists well into regimes where the other algorithms succeed.
+Interestingly, Hartigan’s algorithm appears to perform comparably to state-of-the-art alternative algorithms beyond the regimes where our theorems apply. 
+ 1.3 Prior Art 
+ Over the years, k k -means clustering and the behavior of Lloyd’s k k -means algorithm have been extensively studied.
+A large body of work provides statistical and computational conditions under which Lloyd’s algorithm, or closely related procedures, recover the correct clustering or the cluster means (e.g., Lu and Zhou, 2016 ; Gao and Zhang, 2022 ; Ndaoud, 2022 ; Chen and Yang, 2021 ).
+In addition, previous comparisons between Lloyd’s and Hartigan’s algorithms (Telgarsky and Vattani, 2010 ; Slonim et al. , 2013 ) have shown that the fixed points of Hartigan’s algorithm are a subset of those of Lloyd’s. 
+ Our results complement these lines of work by identifying a broad high-noise, high-dimensional finite-sample regime in which Lloyd’s algorithm exhibits a fixed-point abundance phenomenon, so that, with high probability, it cannot improve upon its initialization, while Hartigan’s algorithm avoids this pathology by having no incorrect fixed points with high probability. 
+ 2 Preliminaries 
+ This section collects the definitions and notation used throughout the paper.
+We denote the index set { 1 , 2 , … , n } \{1,2,\dots,n\} by [ n ] [n] . We use ∥ ⋅ ∥ \|\cdot\| for the vector Euclidean norm. 
+ 2.1 The Observational Model 
+ We analyze the k k -means problem in the two-component GMM ( K = 2 K=2 ). The random variables considered throughout this analysis are formalized in the following model. 
+ Model 2.1 (Two-component isotropic GMM) . 
+ The observations X = { x i } i = 1 n X=\{x_{i}\}_{i=1}^{n} are drawn according to
+ x i ≔ μ z i ⋆ ⋆ + ξ i , x_{i}\coloneqq\mu^{\star}_{z^{\star}_{i}}+\xi_{i}, where the underlying random variables are as follows:
+ (a) 
+ The ground-truth class centers are random and i.i.d.: 
+ μ 1 ⋆ , μ 2 ⋆ ∼ i . i . d . 𝒩 ​ ( 0 , τ 2 ​ I d ) \mu^{\star}_{1},\mu^{\star}_{2}\stackrel{{\scriptstyle\mathrm{i.i.d.}}}{{\sim}}\mathcal{N}\!\left(0,\tau^{2}I_{d}\right) with τ ∈ ℝ + \tau\in\mathbb{R}^{+} . 
+ (b) 
+ The sample noise is random, i.i.d., and independent of the ground-truth centers: 
+ ξ i ∼ i . i . d . 𝒩 ​ ( 0 , σ 2 ​ I d ) \xi_{i}\stackrel{{\scriptstyle\mathrm{i.i.d.}}}{{\sim}}\mathcal{N}\!\left(0,\sigma^{2}I_{d}\right) . 
+ (c) 
+ The ground-truth class assignment is given by latent labels z 1 ⋆ , … , z n ⋆ ∈ { 1 , 2 } z^{\star}_{1},\dots,z^{\star}_{n}\in\{1,2\} .
+We denote the ground-truth classes by
+ S ℓ ⋆ ≔ { i ∈ [ n ] : z i ⋆ = ℓ } S^{\star}_{\ell}\coloneqq\{i\in[n]:z^{\star}_{i}=\ell\} . At this point, we do not assume a specific distribution of the class assignment, only that neither class is empty.
+ We assume that (a) , (b) and (c) are independent. 
+ 2.2 The k k -Means Problem 
+ The k k -means problem admits several equivalent formulations; we adopt the standard partition-based one.
+Given samples x 1 , … , x n ∈ ℝ d x_{1},\dots,x_{n}\in\mathbb{R}^{d} and an integer K ≥ 2 K\geq 2 , the k k -means problem asks for a partition of the index set [ n ] [n] into K K nonempty clusters S = { S 1 , … , S K } S=\{S_{1},\dots,S_{K}\} that minimizes the within-cluster sum of squared distances, 
+ arg ⁡ min S ​ ∑ k = 1 K ∑ i ∈ S k ‖ x i − μ k ‖ 2 , \operatornamewithlimits{\arg\min}_{S}\sum_{k=1}^{K}\sum_{i\in S_{k}}\|x_{i}-\mu_{k}\|^{2}, 
+ (5) 
+ where μ k = | S k | − 1 ​ ∑ i ∈ S k x i \mu_{k}=|S_{k}|^{-1}\sum_{i\in S_{k}}x_{i} .
+This loss is often referred to as Inertia, Within-Cluster Sum of Squares (WCSS or WSS), Sum of Squared Errors (SSE), or Distortion.
+The k k -means problem is known to be NP-Hard (Aloise et al. , 2009 ) . 
+ We find the following definitions useful for presenting and analyzing Lloyd’s and Hartigan’s algorithms for K = 2 K=2 . 
+ Definition 2.2 (Current assignment, clusters, and partition) . 
+ At iteration t t , the current cluster assignment is a labeling vector
+ z ( t ) = ( z 1 ( t ) , … , z n ( t ) ) ∈ { 1 , 2 } n z^{(t)}=(z^{(t)}_{1},\dots,z^{(t)}_{n})\in\{1,2\}^{n} .
+It induces the current clusters
+ C j ( t ) ≔ { i ∈ [ n ] : z i ( t ) = j } C^{(t)}_{j}\coloneqq\{\,i\in[n]:z^{(t)}_{i}=j\,\} and the corresponding (current) partition
+ 𝒫 ( t ) ≔ { C 1 ( t ) , C 2 ( t ) } \mathcal{P}^{(t)}\coloneqq\{C^{(t)}_{1},\,C^{(t)}_{2}\} .
+Unless stated otherwise, we restrict attention to iterates for which both clusters are nonempty, i.e., | C 1 ( t ) | , | C 2 ( t ) | > 0 |C^{(t)}_{1}|,|C^{(t)}_{2}|>0 .
+We omit the iteration index t t where it is not needed. 
+ Definition 2.3 (Centroids) . 
+ Let us consider a bipartition 𝒫 ( t ) = { C 1 ( t ) , C 2 ( t ) } \mathcal{P}^{(t)}=\{C_{1}^{(t)},C_{2}^{(t)}\} ; the associated empirical centroids are 
+ μ ^ j ( t ) ≔ 1 | C j ( t ) | ​ ∑ i ∈ C j ( t ) x i , j ∈ { 1 , 2 } . \widehat{\mu}_{j}^{(t)}\coloneqq\frac{1}{|C_{j}^{(t)}|}\sum_{i\in C_{j}^{(t)}}x_{i},\qquad j\in\{1,2\}. 
+ (6) 
+ 2.2.1 Lloyd’s Algorithm 
+ Lloyd’s algorithm for k k -means (Lloyd, 1982 ) is an alternating-minimization heuristic for approximately minimizing the objective in Equation ( 5 ). Starting from an initial nonempty partition, the algorithm iterates the following two steps. 
+ Assignment step. Given the current centroids μ ^ 1 ( t ) , μ ^ 2 ( t ) \widehat{\mu}^{(t)}_{1},\widehat{\mu}^{(t)}_{2} , reassign each sample to the nearest centroid: 
+ z i ( t + 1 ) ∈ arg ⁡ min j ∈ { 1 , 2 } ⁡ ‖ x i − μ ^ j ( t ) ‖ 2 , i ∈ [ n ] . z_{i}^{(t+1)}\in\operatornamewithlimits{\arg\min}_{j\in\{1,2\}}\|x_{i}-\widehat{\mu}_{j}^{(t)}\|^{2},\qquad i\in[n]. 
+ (7) 
+ Averaging step. Given the updated partition, recompute the centroids as empirical means: 
+ μ ^ j ( t + 1 ) = 1 | C j ( t + 1 ) | ​ ∑ i ∈ C j ( t + 1 ) x i , j ∈ { 1 , 2 } . \widehat{\mu}_{j}^{(t+1)}=\frac{1}{|C_{j}^{(t+1)}|}\sum_{i\in C_{j}^{(t+1)}}x_{i},\qquad j\in\{1,2\}. 
+ (8) 
+ Lloyd’s algorithm is monotonically decreasing in the loss (Equation ( 5 )) and guaranteed to converge (see, for example, Slonim et al. , 2013 , p. 1678 ).
+More detailed pseudocode, specialized to the setting of this paper, is provided in Appendix  B . 
+ 2.2.2 Hartigan’s Algorithm 
+ Hartigan’s algorithm (Hartigan, 1975 ) is a greedy algorithm for minimizing the k k -means loss (Equation ( 5 )). In contrast to Lloyd’s batch reassignment, Hartigan updates the partition one sample at a time.
+For each individual sample, Hartigan’s algorithm reassigns the sample to the nearest centroid based on the Hartigan weighted distance : 
+ Δ H 2 ​ ( x i , C j ( t ) ) ≔ { | C j ( t ) | | C j ( t ) | − 1 ​ ‖ x i − μ ^ j ( t ) ‖ 2 , if  ​ i ∈ C j ( t ) , | C j ( t ) | | C j ( t ) | + 1 ​ ‖ x i − μ ^ j ( t ) ‖ 2 , if  ​ i ∉ C j ( t ) . \Delta_{\mathrm{H}}^{2}(x_{i},C_{j}^{(t)})\coloneqq\begin{cases}\frac{|C_{j}^{(t)}|}{|C_{j}^{(t)}|-1}\,\|x_{i}-\widehat{\mu}_{j}^{(t)}\|^{2},&\text{if }i\in C_{j}^{(t)},\\[3.0pt]
+\frac{|C_{j}^{(t)}|}{|C_{j}^{(t)}|+1}\,\|x_{i}-\widehat{\mu}_{j}^{(t)}\|^{2},&\text{if }i\notin C_{j}^{(t)}.\end{cases} 
+ (9) 
+ The algorithm repeatedly sweeps through the samples until no relocation is accepted, at which point the output partition is locally optimal with respect to single-sample moves (i.e., a 1-swap local optimum). 
+ Hartigan’s algorithm is monotonically decreasing in the loss (Equation ( 5 )) and guaranteed to converge (Slonim et al. , 2013 , p. 1678) .
+More detailed pseudocode, specialized to the setting of this paper, is provided in Appendix  B . 
+ 2.2.3 Additional Notation 
+ To state the main results in the next section, it is convenient to introduce the following definition. 
+ Definition 2.4 (Class proportions, purity, and correctness) . 
+ Let S 1 ⋆ , S 2 ⋆ ⊆ [ n ] S_{1}^{\star},S_{2}^{\star}\subseteq[n] denote the ground-truth classes such that S 1 ⋆ ∩ S 2 ⋆ = ∅ S_{1}^{\star}\cap S_{2}^{\star}=\emptyset and S 1 ⋆ ∪ S 2 ⋆ = [ n ] S_{1}^{\star}\cup S_{2}^{\star}=[n] . Let 𝒫 = { C 1 , C 2 } \mathcal{P}=\{C_{1},C_{2}\} be a (current) partition of [ n ] [n] into two nonempty clusters. We define 
+ (i) 
+ Class proportions :
+ R 1 ≔ | S 1 ⋆ | n , R 2 ≔ | S 2 ⋆ | n = 1 − R 1 R^{1}\coloneqq\frac{|S_{1}^{\star}|}{n},R^{2}\coloneqq\frac{|S_{2}^{\star}|}{n}=1-R^{1} . 
+ (ii) 
+ Purity coefficient of cluster C j C_{j} with respect to class ℓ \ell :
+ R j ℓ ≔ | C j ∩ S ℓ ⋆ | / | C j | R_{j}^{\ell}\coloneqq{|C_{j}\cap S_{\ell}^{\star}|}/{|C_{j}|} . 
+ (iii) 
+ The partition 𝒫 \mathcal{P} is correct if it agrees with the ground-truth classes up to permutation, i.e., either it holds that
+ ( C 1 , C 2 ) = ( S 1 ⋆ , S 2 ⋆ ) (C_{1},C_{2})=(S_{1}^{\star},S_{2}^{\star}) or ( C 1 , C 2 ) = ( S 2 ⋆ , S 1 ⋆ ) (C_{1},C_{2})=(S_{2}^{\star},S_{1}^{\star}) . 
+ For a cluster j j or class ℓ \ell , we denote by j ¯ \overline{j} or C j ¯ C_{\overline{j}} the other cluster, and ℓ ¯ \overline{\ell} or S ℓ ¯ ⋆ S_{\overline{\ell}}^{\star} the other ground-truth class, so that 1 ¯ = 2 \overline{1}=2 , 2 ¯ = 1 \overline{2}=1 , C 1 ¯ = C 2 C_{\overline{1}}=C_{2} , C 2 ¯ = C 1 C_{\overline{2}}=C_{1} , S 1 ¯ ⋆ = S 2 ⋆ S^{\star}_{\overline{1}}=S^{\star}_{2} and S 2 ¯ ⋆ = S 1 ⋆ S^{\star}_{\overline{2}}=S^{\star}_{1} . 
+ 2.3 Approximately Balanced Partitions 
+ A large fraction of all the partitions are mostly “balanced” in the sense that their size is close to n / 2 n/2 . This can be proved by a probabilistic argument, see e.g., Fact  A.10 in the appendix.
+We fix n n and examine all the partitions with cluster sizes within q q standard deviations of n / 2 n/2 . 
+ Definition 2.5 ( q q -approximately balanced partitions) . 
+ Fix n ∈ ℕ n\in\mathbb{N} and a parameter q > 0 q>0 . A bipartition 𝒫 = { C 1 , C 2 } \mathcal{P}=\{C_{1},C_{2}\} of [ n ] [n] (i.e., C 1 ∩ C 2 = ∅ C_{1}\cap C_{2}=\emptyset and C 1 ∪ C 2 = [ n ] C_{1}\cup C_{2}=[n] ) is said to be q q -approximately balanced if both clusters have sizes | C k | > 2 |C_{k}|>2 and within q q standard deviations of n / 2 n/2 , namely,
+ n / 2 − q ​ n / 4 < | C k | < n / 2 + q ​ n / 4 {n}/{2}-q\sqrt{{n}/{4}}\;<\;|C_{k}|\;<\;{n}/{2}+q\sqrt{{n}/{4}}\; , for k ∈ { 1 , 2 } . k\in\{1,2\}. 
+ For large q q , the set of all q q -approximately balanced bipartitions of [ n ] [n] contains all but an exponentially small fraction of bipartitions, and thus captures the “typical” case.
+The arguments can be adapted to allow for q q to depend on n n such that the statement holds for a proportion of partitions converging to 1 as n → ∞ n\to\infty , see Remark  C.4 . 
+ 3 Analytical Apparatus 
+ The goal of this paper is to exhibit a basic high-dimensional regime in which Lloyd’s algorithm fails with high probability, despite the simplicity of the underlying two-cluster model. Theorem 3.4 isolates the case of a single sample’s probability of being reassigned to a new cluster by Lloyd’s algorithm.
+The intuition behind the proof in Appendix  C.3 is to consider a partition that agrees with the ground truth except for a single misclassified sample; one may intuitively expect such a near-correct initialization to be immediately repaired by the next Lloyd assignment step. Instead, we prove that in the high-noise, high-dimensional regime, the misclassified sample remains misclassified, because it is (with high probability) closer to its current empirical centroid in the wrong cluster than to the empirical centroid of the correct cluster.
+Intuitively, this single misclassification is the “most favorable case” for the algorithm, and therefore can serve as a bound: the proof in Appendix  C.3 turns this intuition into a rigorous argument.
+Having established this one-sample persistence phenomenon, we extend it uniformly over broad families of partitions in Theorem 3.6 , and then use union bounds to argue about all samples in all approximately balanced partitions (which are almost all partitions) in Theorem 3.8 . 
+ 3.1 Distances to the Two Cluster Centers 
+ Our analysis of both Lloyd’s and Hartigan’s algorithms hinges on the distribution of squared distances between a sample and the empirical cluster centroids. Under the isotropic Gaussian model, such squared distances are (up to deterministic scaling) chi-squared with d d degrees of freedom. The next two lemmas formalize these distance laws under our model. Lemma  3.1 characterizes the distribution of the distance from a sample to the centroid of its currently assigned cluster, while Lemma  3.2 characterizes the distance to the centroid of the other (competing) cluster. Proofs are deferred to Appendix  C.2 . 
+ Lemma 3.1 (Distance to the current cluster centroid) . 
+ Consider the setting of Model  2.1 . Fix i ∈ [ n ] i\in[n] . Let j ∈ { 1 , 2 } j\in\{1,2\} be the (current) cluster index such that i ∈ C j i\in C_{j} , and let ℓ ∈ { 1 , 2 } \ell\in\{1,2\} be the ground-truth class index such that i ∈ S ℓ ⋆ i\in S_{\ell}^{\star} .
+Then, the distance between the sample x i x_{i} and the centroid μ ^ j \widehat{\mu}_{j} of a cluster C j C_{j} is distributed as 
+ ‖ x i − μ ^ j ‖ 2 ∼ α cur ​ χ d 2 , \displaystyle\|x_{i}-\widehat{\mu}_{j}\|^{2}\sim{\alpha_{\mathrm{cur}}}\chi^{2}_{d}~~,~~ 
+ (10) 
+ α cur = 2 ​ τ 2 ​ ( 1 − R j ℓ ) 2 + ( 1 − 1 / | C j | ) ​ σ 2 . \displaystyle{\alpha_{\mathrm{cur}}}=2\tau^{2}(1-R_{j}^{\ell})^{2}+\left(1-1/|C_{j}|\right)\sigma^{2}~. 
+ where R j ℓ R_{j}^{\ell} is the cluster purity defined in Definition 2.4 . 
+ Lemma 3.2 (Distance to the other cluster centroid) . 
+ In the settings of Lemma  3.1 ,
+the distance between the sample x i x_{i} and the centroid μ ^ j ¯ \widehat{\mu}_{\overline{j}} of a cluster C j ¯ C_{\overline{j}} is distributed as 
+ ‖ x i − μ ^ j ¯ ‖ 2 ∼ α alt ​ χ d 2 , \displaystyle\big\|x_{i}-\widehat{\mu}_{\overline{j}}\big\|^{2}\sim\alpha_{\mathrm{alt}}\chi^{2}_{d}~~,~~ 
+ (11) 
+ α alt = 2 ​ τ 2 ​ ( 1 − R j ¯ ℓ ) 2 + ( 1 + 1 / | C j ¯ | ) ​ σ 2 . \displaystyle\alpha_{\mathrm{alt}}=2\tau^{2}\left(1-R^{\ell}_{\overline{j}}\right)^{2}+\left(1+1/|C_{\overline{j}}|\right)\sigma^{2}. 
+ We emphasize that, in both lemmas, the ground-truth latent class labels (Model  2.1 (c)) and the current cluster assignment (and therefore the bipartition 𝒫 = { C 1 , C 2 } \mathcal{P}=\{C_{1},C_{2}\} in Definition  2.2 ) are treated as fixed.
+The only relevant sources of randomness are the ground-truth centers and additive noise (Model  2.1 (a)–(b)), which are independent of the class and cluster labels. 
+ In the sequel, comparisons of the distances in the lemmas above reduce to events involving differences of scaled χ d 2 \chi^{2}_{d} random variables (with scaling factors given by α cur {\alpha_{\mathrm{cur}}} and α alt \alpha_{\mathrm{alt}} ). The following lemma provides a convenient tail bound for such differences; its proof, based on the Chernoff method (Chernoff, 1952 ) , appears in Appendix  C.1 . 
+ Lemma 3.3 . 
+ Fix b 1 > b 2 > 0 b_{1}>b_{2}>0 , and m ∈ ℝ m\in\mathbb{R} .
+Let Y 1 ∼ b 1 ​ χ d 2 Y_{1}\sim b_{1}\chi^{2}_{d}\; and Y 2 ∼ b 2 ​ χ d 2 Y_{2}\sim b_{2}\chi^{2}_{d} be scaled chi-squared distributed with d d degrees of freedom, not necessarily independent.
+Then, 
+ ℙ ​ ( Y 1 − Y 2 ≤ m ) ≤ exp ⁡ ( m ​ b 1 − b 2 8 ​ b 1 ​ b 2 ) ​ ρ d / 4 , \mathbb{P}\left(Y_{1}-Y_{2}\leq m\right)\leq\exp\left(m\frac{b_{1}-b_{2}}{8b_{1}b_{2}}\right)\rho^{d/4}, 
+ (12) 
+ where ρ = 1 − ( ( b 1 − b 2 ) / ( b 1 + b 2 ) ) 2 < 1 \rho=1-\bigl(({b_{1}-b_{2}})/(b_{1}+b_{2})\bigr)^{2}<1 . 
+ 3.2 Analysis of Lloyd’s Algorithm 
+ Having introduced the technical machinery, we proceed according to the strategy described at the beginning of this section. 
+ 3.2.1 Single-Sample Reassignment Probability 
+ In this section, we study the probability that a fixed sample x i x_{i} changes its assignment in the next Lloyd iteration.
+Let j ∈ { 1 , 2 } j\in\{1,2\} be its current cluster index (so i ∈ C j i\in C_{j} ) and let j ¯ \overline{j} denote the other cluster.
+Lloyd reassigns x i x_{i} to C j ¯ C_{\overline{j}} if and only if ‖ x i − μ ^ j ¯ ‖ 2 < ‖ x i − μ ^ j ‖ 2 \|x_{i}-\widehat{\mu}_{\overline{j}}\|^{2}<\|x_{i}-\widehat{\mu}_{j}\|^{2} , equivalently, if the difference ‖ x i − μ ^ j ¯ ‖ 2 − ‖ x i − μ ^ j ‖ 2 \|x_{i}-\widehat{\mu}_{\overline{j}}\|^{2}-\|x_{i}-\widehat{\mu}_{j}\|^{2} is negative; otherwise the sample remains in C j C_{j} for the next iteration. 
+ Theorem 3.4 (Lloyd’s algorithm: single sample) . 
+ We consider the setting of Model  2.1 , a fixed i ∈ [ n ] i\in[n] with current cluster C j C_{j} and other cluster C j ¯ C_{\overline{j}} such that i ∈ C j i\in C_{j} .
+We denote the cluster sizes c ≔ | C j | c\coloneqq|C_{j}| and c ¯ ≔ | C j ¯ | \overline{c}\coloneqq|C_{\overline{j}}| . 
+ If the noise level σ > 0 \sigma>0 satisfies 
+ σ > 2 ​ c ¯ ​ τ ​ ( c − 1 ) c ​ ( c + c ¯ ) , \sigma\;>\;\frac{\sqrt{2\bar{c}}\,\tau\,(c-1)}{\sqrt{c(c+\bar{c})}}~, 
+ (13) 
+ then, we have 
+ ℙ ​ ( ‖ x i − μ ^ j ¯ ‖ 2 < ‖ x i − μ ^ j ‖ 2 ) ≤ ρ d / 4 , \mathbb{P}\!\left(\big\|x_{i}-\widehat{\mu}_{\overline{j}}\big\|^{2}<\big\|x_{i}-\widehat{\mu}_{j}\big\|^{2}\right)\;\leq\;\rho^{\,d/4}, 
+ (14) 
+ where ρ \rho is defined by 
+ ρ ​ ( σ , τ , c , c ¯ ) = \displaystyle\rho(\sigma,\tau,c,\overline{c})= 
+ (15) 
+ 4 ​ σ 2 ​ ( c − 1 ) ​ c 2 ​ c ¯ ​ ( c ¯ + 1 ) ​ ( c ​ ( σ 2 + 2 ​ τ 2 ) − 2 ​ τ 2 ) ( − c ( σ 2 + 4 τ 2 ) c ¯ + c 2 ( σ 2 + 2 ( σ 2 + τ 2 ) c ¯ ) + 2 τ 2 c ¯ ) 2 , \displaystyle\qquad\tfrac{4\sigma^{2}\left(c-1\right)c^{2}\overline{c}\left(\overline{c}+1\right)\left(c\left(\sigma^{2}+2\tau^{2}\right)-2\tau^{2}\right)}{\left(-c\left(\sigma^{2}+4\tau^{2}\right)\overline{c}+c^{2}\left(\sigma^{2}+2\left(\sigma^{2}+\tau^{2}\right)\overline{c}\right)+2\tau^{2}\overline{c}\right){}^{2}}, 
+ and satisfies 0 ≤ ρ < 1 0\leq\rho<1 . 
+ The proof of Theorem  3.4 is given in Appendix  C.3 . It combines the distance characterizations in Lemmas  3.1 and  3.2 with the tail bound for differences of scaled chi-squared variables in Lemma  3.3 . The resulting estimate is uniform over all partitions with the prescribed cluster sizes and, in particular, applies to the “most favorable” incorrect initialization in which the partition agrees with the ground truth except for a single misclassified sample. 
+ Remark 3.5 . 
+ The condition on the noise in Equation ( 13 ) is the threshold where the expected distance from a sample to its current cluster exceeds the expected distance to the other cluster, even in the “most favorable,” or “easiest to fix” incorrect initialization.
+On the technical level, it is the condition required to satisfy the requirements of Lemma  3.3 (see proof for details). 
+ 3.2.2 Samples in Approximately Balanced Partitions 
+ The following theorem, which is proved in Appendix  C.4 , provides a uniform bound over all q q -approximately balanced partitions (Definition  2.5 ), obviating the need for explicit cluster sizes.
+To simplify the notation in this theorem, we fix τ = 1 \tau=1 without loss of generality. 
+ Theorem 3.6 (Uniform bound for q q -approximately balanced partitions) . 
+ Consider the setting of Model  2.1 , with a fixed i ∈ [ n ] i\in[n] with current cluster index j j and other cluster j ¯ \overline{j} . Fix a partition imbalance factor q > 1 q>1 and assume a partition 𝒫 = { C 1 , C 2 } \mathcal{P}=\{C_{1},C_{2}\} that is q-approximately balanced (Definition  2.5 ). Fix τ = 1 \tau=1 ,
+and fix β > 1 \beta>1 , such that 
+ σ = β ​ ( n ​ q + n − 2 ) 2 ​ n ​ q + n . \sigma=\beta\frac{\left(\sqrt{n}\,q+n-2\right)}{\sqrt{2}\sqrt{\sqrt{n}\,q+n}}. 
+ (16) 
+ Then, 
+ ℙ ​ ( ‖ x i − μ ^ j ¯ ‖ 2 − ‖ x i − μ ^ j ‖ 2 < 0 ) ≤ ρ q d / 4 , \mathbb{P}\left(\big\|x_{i}-\widehat{\mu}_{\overline{j}}\big\|^{2}-\big\|x_{i}-\widehat{\mu}_{j}\big\|^{2}<0\right)\leq\rho_{q}^{d/4}, 
+ (17) 
+ where 
+ ρ q = σ 2 ​ ( n ​ q + n − 2 ) ​ ( n ​ q + n ) ​ ( n ​ q + n + 2 ) ​ ( n ​ ( σ 2 + 2 ) ​ ( n + q ) − 4 ) ( n ​ σ 2 ​ ( n + q ) 2 + ( n ​ q + n − 2 ) 2 ) 2 . \rho_{q}=\frac{\sigma^{2}\left(\sqrt{n}q+n-2\right)\left(\sqrt{n}q+n\right)\left(\sqrt{n}q+n+2\right)\left(\sqrt{n}\left(\sigma^{2}+2\right)\left(\sqrt{n}+q\right)-4\right)}{\left(n\sigma^{2}\left(\sqrt{n}+q\right)^{2}+\left(\sqrt{n}q+n-2\right)^{2}\right)^{2}}~. 
+ (18) 
+ Remark 3.7 (Asymptotics of Theorem  3.6 ) . 
+ The expressions in Theorem  3.6 become more interpretable for large n n (with fixed q q and β \beta ).
+Squaring the expression in Equation ( 16 ) and expanding it in n n yields 
+ σ 2 = β 2 ​ n 2 + β 2 ​ q ​ n 2 − 2 ​ β 2 + 2 ​ β 2 n + O ​ ( n − 3 / 2 ) . \sigma^{2}=\tfrac{\beta^{2}n}{2}+\tfrac{\beta^{2}q\sqrt{n}}{2}-2\beta^{2}+\tfrac{2\beta^{2}}{n}+O\left(n^{-3/2}\right). 
+ (19) 
+ Substituting Equation ( 16 ) into Equation ( 18 ) and expanding it in n n yields 
+ ρ q = 1 − 4 ​ ( β 2 − 1 ) 2 ​ n − 2 β 4 + 8 ​ ( β 2 − 1 ) 2 ​ n − 5 / 2 ​ q β 4 + O ​ ( n − 3 ) . \rho_{q}=1-\tfrac{4\left(\beta^{2}-1\right)^{2}n^{-2}}{\beta^{4}}+\tfrac{8\left(\beta^{2}-1\right)^{2}n^{-5/2}q}{\beta^{4}}+O\left(n^{-3}\right). 
+ (20) 
+ Theorem  3.6 implies that in the appropriate regime, the probability that a given sample in an approximately balanced partition would switch over to a different cluster in the next iteration of Lloyd’s k k -means algorithm is small and decreases as the dimension d d grows. 
+ 3.2.3 All Approximately Balanced Partitions are Fixed Points of Lloyd’s Algorithm 
+ Recall from Section  2.3 that an overwhelming proportion of partitions are nearly balanced, and by setting the appropriate q q , all partitions are q q -approximately balanced partitions (with the exception of partitions with clusters of size 2 2 or less). The following generalizes Theorem 3.6 to a statement about the probability that any partition is not a fixed point of Lloyd’s algorithm (with the same exclusions as before). 
+ Corollary 3.8 (Main result: Lloyd’s algorithm) . 
+ Consider the setting of Model  2.1 . Fix an imbalance parameter q > 1 q>1 and assume the noise level satisfies Equation ( 16 ). Then the probability that there exists a q q -approximately balanced partition (see Definition 2.5 ) that is not a fixed point of Lloyd’s k k -means update scheme is upper bounded by 
+ ℙ \displaystyle\mathbb{P} 
+ ( ∃  approx. balanced partition that is not a fixed point ) \displaystyle\left(\exists\text{ approx. balanced partition that is not a fixed point}\right) 
+ (21) 
+ ≤ 2 n ​ n ​ ρ q d / 4 , \displaystyle\leq 2^{n}n\rho_{q}^{d/4}~, 
+ where ρ q \rho_{q} is defined in ( 18 ). 
+ The proof is presented in Appendix  C.5 . The idea is to extend Theorem  3.6 using the union bound over multiple samples in a single partition, and then over multiple partitions. 
+ Examining the distance distributions in the proofs clarifies the mechanism behind Lloyd’s failure. When i ∈ C j i\in C_{j} , the centroid μ ^ j \widehat{\mu}_{j} is computed from an average that includes x i x_{i} , so x i x_{i} exerts a non-negligible “self-influence” and pulls μ ^ j \widehat{\mu}_{j} toward itself by an amount on the order of 1 / | C j | 1/|C_{j}| .
+In the high-noise, high-dimensional regime, this self-influence can dominate the weak class-separation signal: a misassigned sample can remain closer to the centroid of its current (wrong) cluster than to the competing centroid, even when the rest of the partition is correct.
+In sufficiently extreme settings, this effect is strong enough that Lloyd’s update fails to repair even a single misclassification with high probability.
+We mention that the same conclusion holds under centroid initialization: the first assignment step induces a partition that is already a fixed point (w.h.p., and with the same exclusions), so no further progress occurs. 
+ 3.3 Analysis of Hartigan’s Algorithm 
+ For Hartigan’s algorithm, we apply similar tools, but in the opposite direction. In Theorem 3.9 , we bound the probability that a sample fails to relocate when its current cluster contains no greater proportion of its ground-truth class than the other cluster.
+We then bound the probability that an incorrect partition is a fixed point in Corollary 3.11 , establish a uniform bound over a wider range of parameters in Corollary 3.11 , and infer that w.h.p., no incorrect partition is a fixed point of Hartigan’s dynamics in Corollary 3.12 . 
+ Theorem 3.9 (Hartigan’s algorithm: single sample) . 
+ In the setting of Model  2.1 , fix an index i ∈ [ n ] i\in[n] and let ℓ ∈ { 1 , 2 } \ell\in\{1,2\} be its ground-truth class (so i ∈ S ℓ ⋆ i\in S_{\ell}^{\star} ).
+Let j ∈ { 1 , 2 } j\in\{1,2\} be its current cluster index (so i ∈ C j i\in C_{j} ) and let j ¯ \overline{j} denote the other cluster.
+If the cluster purity coefficient (Definition  2.4 ) satisfies 
+ 0 < R j ℓ ≤ R j ¯ ℓ ≤ 1 , 0<R^{\ell}_{j}\leq R^{\ell}_{\overline{j}}\leq 1, 
+ (22) 
+ then, 
+ ℙ ​ ( Δ H 2 ​ ( x i , C j ) ≤ Δ H 2 ​ ( x i , C j ¯ ) ) ≤ ρ d / 4 , \mathbb{P}\!\left(\Delta_{H}^{2}(x_{i},C_{j})\leq\Delta_{H}^{2}(x_{i},C_{\overline{j}})\right)\;\leq\;\rho^{\,d/4}, 
+ (23) 
+ where Δ H \Delta_{H} is defined in Equation ( 9 ) and ρ \rho is given by 
+ ρ = \displaystyle\rho= 
+ 1 − ( τ 2 ​ ( | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 − | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 ) τ 2 ​ ( | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 + | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 ) + σ 2 ) 2 . \displaystyle 1-\left(\tfrac{\tau^{2}\left(\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}-\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}\right)}{\tau^{2}\left(\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}+\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}\right)+\sigma^{2}}\right)^{2}\!\!. 
+ (24) 
+ and satisfies 0 ≤ ρ < 1 0\leq\rho<1 . 
+ The proof is deferred to Appendix  D.2 .
+It follows the same outline as the Lloyd analysis, but replaces the usual squared distances by Hartigan’s rescaled distances Δ H 2 ​ ( ⋅ , ⋅ ) \Delta_{H}^{2}(\cdot,\cdot) defined in Equation ( 9 ); accordingly, we use analogues of Lemmas  3.1 and  3.2 tailored to the Hartigan weighting. 
+ In particular, a partition 𝒫 = { C 1 , C 2 } \mathcal{P}=\{C_{1},C_{2}\} can be a fixed point of Hartigan’s dynamics only if every sample prefers (in the Hartigan sense) its current cluster over the other one; thus, it suffices to exhibit a single index i i for which a Hartigan move is strictly improving.
+The next corollary is therefore an immediate consequence of Theorem  3.9 . 
+ Corollary 3.10 . 
+ If the conditions of Theorem  3.9 are satisfied, then the probability that the partition 𝒫 \mathcal{P} is a fixed point of Hartigan’s algorithm is bounded by 
+ ℙ ​ ( 𝒫 ​ is a fixed point ) ≤ ρ d / 4 , \mathbb{P}\!\left(\mathcal{P}\ \text{is a fixed point}\right)\;\leq\;\rho^{\,d/4}, 
+ (25) 
+ where ρ \rho is given in Equation ( 3.9 ). 
+ The bound in Theorem  3.9 depends on the specific cluster sizes and the corresponding purity coefficients.
+The following corollary, proved in Appendix  D.3 , generalizes this pointwise estimate to a uniform statement: it provides a bound that holds simultaneously over all admissible cluster sizes and over all purity configurations corresponding to partitions that do not coincide with the ground-truth classes (up to permutation). 
+ Corollary 3.11 . 
+ Consider the setting of Model  2.1 . Further assume that n ≥ 4 n\geq 4 . If the current partition 𝒫 \mathcal{P} is non-empty and is an incorrect partition (Definition  2.4 ), then, the probability that 𝒫 \mathcal{P} is a fixed point is bounded by 
+ ℙ ​ ( 𝒫 ​  is a fixed point ) ≤ ρ h d / 4 , \mathbb{P}\left(\mathcal{P}\text{ is a fixed point}\right)\leq\rho_{h}^{d/4}, 
+ (26) 
+ where ρ h \rho_{h} is given by 
+ ρ h = 1 − ( 4 ​ τ 2 ​ ( R ⋆ ) 2 ​ n − 1 3 ​ τ 2 + σ 2 ) 2 < 1 , \rho_{h}=1-\left(\frac{4\tau^{2}(R^{\star})^{2}n^{-1}}{3\tau^{2}+\sigma^{2}}\right)^{2}<1~, 
+ (27) 
+ and R ⋆ = min ⁡ ( R 1 , R 2 ) R^{\star}=\min(R^{1},R^{2}) is the relative size of the smallest ground-truth class. 
+ This uniform bound in Corollary 3.11 enables a union bound over the family of non-correct bipartitions and leads to the next corollary (proved in Appendix  D.4 ), which bounds the probability that any partition that does not match the ground truth (up to permutation) is a fixed point of the algorithm. 
+ Corollary 3.12 (Main result: Hartigan’s algorithm) . 
+ Consider the setting of Model  2.1 . Assume that n ≥ 4 n\geq 4 .
+Then, the probability that there is any non-empty incorrect partition (Definition  2.4 ) that is a fixed point of Hartigan’s algorithm is bounded by 
+ ℙ ​ ( ∃ 𝒫 ​  a non-empty incorrect partition ) ≤ 2 n ​ ρ h d / 4 , \mathbb{P}\left(\exists\mathcal{P}\text{ a non-empty incorrect partition}\right)\leq 2^{n}\rho_{h}^{d/4}, 
+ (28) 
+ where ρ h \rho_{h} is given by ( 27 ). 
+ 4 Numerical Results 
+ In this section, we report numerical experiments illustrating the failure of Lloyd’s k k -means algorithm in the high-noise, high-dimensional regimes studied in this paper.
+Alongside Lloyd’s method, we evaluate Hartigan’s algorithm and several modern alternatives: the common high-dimensional heuristic PCA+  k k -means, which applies PCA and then runs Lloyd in the reduced space (Zha et al. , 2001 ; Ding and He, 2004 ) ; an SDP relaxation from the modern family of k k -means SDPs (Mixon et al. , 2016 ) and spectral clustering (Shi and Malik, 2000 ; Ng et al. , 2001 ) , run via the standard scikit-learn implementation (Pedregosa et al. , 2011 ) . 
+ Additional numerical results are presented in Appendix  F . Implementation details are available in Appendix  E . Our code is freely available at
+ https://github.com/Lederman-Group/Catastrophic_Failure_KMeans . 
+ 4.1 Synthetic GMM 
+ The first set of experiments illustrates the connection between the theoretical findings in this paper and the performance of Hartigan’s and Lloyd’s k k -means, and compares them with other clustering algorithms. We sample data from the GMM defined in Model  2.1 (generalized to K ≥ 2 K\geq 2 ) at different dimensions d d and noise variances σ 2 \sigma^{2} , for K = 2 , 5 K=2,5 and 10 10 clusters, n = 20 × K n=20\times K samples, and τ 2 = 1 \tau^{2}=1 . We measure the performance of each algorithm in two ways: i) how well it recovers the ground-truth in terms of the NMI score (Definition  A.13 ), and ii) the k k -means loss of the solution. 
+ In each experiment, we generate a new dataset and run each clustering algorithm with a single random initialization. We repeat the experiment 100 times for each combination of values of d d , σ 2 \sigma^{2} , and K K . In the case of Lloyd’s and Hartigan’s algorithms, as well as the PCA+ k k -means algorithm, we evaluate the performance for three different initialization strategies: i) a “random partition” initialization, which randomly selects equal-size clusters and sets the initial centroids as the corresponding clusters’ averages; ii) a “random centers” initialization, which designates K K random samples as centers; and iii) the popular k k -means++ initialization (Arthur and Vassilvitskii, 2006 ) . 
+ In Figure  1 , we present the NMI between each method and the ground-truth partition; in this figure, we restrict our attention to k k -means++ in the case of Lloyd’s algorithm and random balanced partition in the case of Hartigan’s algorithm.
+Overall, Hartigan’s k k -means and spectral clustering achieve the highest accuracy across all values of K K .
+The SDP relaxation performs well for K = 2 K=2 , but degrades more noticeably at higher noise levels as K K increases.
+Lloyd’s algorithm performs worst in the high-noise, high-dimensional regime, although a simple PCA preprocessing step (PCA+  k k -means) substantially improves its accuracy. Additional metrics are presented in Supplementary Figure  2 in Appendix  F.2 . 
+ We note that k k -means++ , used for Lloyd’s algorithm in the results in Figure  1 , provides the algorithm with centroids as initial guesses, whereas our analysis of Lloyd’s algorithm considers partitions.
+A preliminary empirical evaluation of alternative initialization strategies is presented in Appendix F.2 , demonstrating that k k -means++ outperforms random partitions as initialization for Lloyd’s algorithm.
+While we defer the detailed study of initialization by centroids to future work, informally, we note that in some cases, good initial centers can lead to a good first partition, which is already a fixed point of the algorithm. We consider this a case where the algorithm itself “does not do anything” beyond partitioning directly based on the initialization. Figure  1 illustrates that even with this advantageous initialization, Lloyd’s algorithm is outperformed by other algorithms. 
+ 4.2 Real-World Datasets 
+ We compare the clustering algorithms on four real-world datasets: the Olivetti faces dataset (Samaria and Harter, 1994 ) , which contains images of 40 individuals in 10 different poses, and three datasets derived from the 20 newsgroups dataset (Mitchell, 1997 ) , denoted as 20NG-A, 20NG-B, and 20NG-C with K = 2 , 5 , K=2,5, and 10 10 , respectively. Further details on these datasets are provided in Appendix  E . 
+ For each dataset, we run Lloyd’s and Hartigan’s k k -means, spectral clustering, and SDP. For each algorithm (except the deterministic SDP), we select the output that results in the smallest k k -means loss (Equation ( 5 )) out of 500 500 independent initializations. SDP is run only once since it is deterministic, either until convergence or for a maximum of 2000 iterations. In all experiments, we initialize Lloyd’s k k -means and spectral clustering with k k -means++ , and Hartigan’s k k -means with a random balanced partition. Table  1 summarizes the results obtained for each dataset. 
+ We note that while spectral clustering outperformed Hartigan’s algorithm in terms of NMI in the Olivetti example, Hartigan’s algorithm achieved a better loss, which is the criterion it is designed to optimize. 
+ Table 1 : Clustering results for real-world datasets using Lloyd’s and Hartigan’s k k -means, spectral clustering, and SDP. 500 random initializations per dataset for Lloyd’s k k -means, Hartigan’s k k -means, and spectral clustering; SDP is run only once since it is deterministic. As the ratio between d d and n n increases, Lloyd’s algorithm performs worse than the others. For each algorithm, we report the values for the k k -means loss (Equation ( 5 )) and the NMI (see Definition  A.13 ) corresponding to the partition that achieves the lowest k k -means loss. 
+ Dataset Parameters 
+ k k -Means loss 
+ NMI 
+ n n 
+ d d 
+ K K 
+ Lloyd 
+ Hartigan 
+ SDP 
+ Spectral 
+ Lloyd 
+ Hartigan 
+ SDP 
+ Spectral 
+ Olivetti 
+ 400 
+ 4096 
+ 40 
+ 8.53 
+ 8.11 
+ 8.85 
+ 8.95 
+ 0.74 
+ 0.77 
+ 0.72 
+ 0.83 
+ 20NG-A 
+ 200 
+ 5000 
+ 2 
+ 193.72 
+ 193.46 
+ 193.54 
+ 193.48 
+ 0.27 
+ 0.54 
+ 0.48 
+ 0.52 
+ 20NG-B 
+ 500 
+ 5000 
+ 5 
+ 484.04 
+ 481.72 
+ 484.29 
+ 482.89 
+ 0.24 
+ 0.44 
+ 0.34 
+ 0.37 
+ 20NG-C 
+ 1000 
+ 5000 
+ 10 
+ 957.43 
+ 951.96 
+ 956.88 
+ 953.67 
+ 0.23 
+ 0.31 
+ 0.27 
+ 0.27 
+ 5 Discussion and Conclusions 
+ Our analysis of Lloyd’s k k -means offers a concrete explanation for its empirical breakdown in high-dimensional, high-noise regimes.
+In this setting, with high probability over the sampled dataset, every approximately balanced partition is already a fixed point of Lloyd’s update map. Consequently, except for extremely unbalanced initializations, the algorithm halts after the first update and returns the initial partition (or, under centroid initialization, the partition induced by the initial centers), making essentially no progress beyond its starting point.
+While sensitivity to initialization is well known for k k -means  (Balanov et al. , 2025 ) , our results identify an extreme regime in which the initialization is essentially the outcome: Lloyd’s algorithm makes essentially no progress beyond its starting point and returns the initial partition. 
+ The theoretical bounds we obtain are conservative and are intended to certify the existence of this phenomenon rather than pinpoint sharp thresholds. An interesting direction for future work is to understand how this fixed point proliferation weakens as noise or dimension decreases, and to quantify the probability that Lloyd’s dynamics become trapped in suboptimal fixed points even when not all partitions are fixed points. 
+ In sharp contrast, Hartigan’s algorithm does not exhibit the fixed point proliferation that traps Lloyd’s updates.
+In our two-component Gaussian model, once the dimension is sufficiently large (a regime in which the clustering task becomes easier), we show that Hartigan’s greedy local-improvement dynamics has no incorrect fixed points with high probability and therefore terminates at the correct partition (up to label permutation). 
+ As with the Lloyd analysis, our guarantees are conservative, and the dimension thresholds are likely far from tight.
+Empirically, Hartigan’s algorithm remains substantially more robust at much lower dimensions, and its performance appears to be often comparable to powerful modern alternatives to Lloyd’s method.
+Many of these alternatives are considerably more difficult to scale; for instance, SDP relaxations operate on n × n n\times n matrices, whereas Hartigan’s algorithm, like Lloyd’s, relies only on repeated comparisons of samples to empirical centroids.
+A careful runtime/accuracy tradeoff study depends on implementation details and is outside the scope of this work, but our findings motivate the theoretical question of whether one can obtain sharper complexity guarantees and SDP-like recovery guarantees for Hartigan’s algorithm in high-dimensional mixture models and in broader settings, and whether the conservative bounds here can be significantly tightened. 
+ Although our theory focuses on the two-cluster case, the empirical results in Section  4 indicate that the same qualitative separation between Lloyd and Hartigan persists for larger numbers of clusters. Extending the analysis to general K K appears feasible: For Lloyd, the fixed point mechanism is expected to carry over with minor modifications, whereas a corresponding extension for Hartigan requires additional care (e.g., handling multiple competing moves and cluster-size effects across K K clusters). We defer a full K > 2 K>2 theoretical treatment for both algorithms to future work. 
+ As noted, for example, in Bottou and Bengio ( 1994 ); Bishop and Nasrabadi ( 2006 ) , Lloyd’s algorithm is closely related to the expectation–maximization (EM) algorithm (Dempster et al. , 1977 ) , another fundamental tool in statistical learning and data analysis (Wu et al. , 2008 ) .
+The effect studied appears to carry over to the EM algorithm; in high-noise, high-dimensional settings, EM can likewise become trapped near its initialization. We also defer a detailed analysis of this question to future work. 
+ Impact Statement 
+ This paper presents work whose goal is to advance the field of machine learning. There are many potential societal consequences of our work, none of which we feel must be specifically highlighted here. 
+ Acknowledgements 
+ The authors would like to thank Amit Singer, Fred Sigworth, Sheng Xu, Zhou Fan, and Yihong Wu for helpful discussions.
+The authors would like to thank the Yale Center for Research Computing (YCRC) for providing computing resources and support.
+The work was supported by NIH/NIGMS (1R35GM157226), the Alfred P. Sloan Foundation (FG-2023-20853), and the Simons Foundation (1288155). 
+ References 
+ D. Aloise, A. Deshpande, P. Hansen, and P. Popat (2009) 
+ NP-hardness of euclidean sum-of-squares clustering .
+ Machine learning 75 , pp. 245–248 .
+ Cited by: §2.2 .
+ D. Arthur and S. Vassilvitskii (2006) 
+ K-means++: the advantages of careful seeding .
+ Technical report 
+ Stanford .
+ Cited by: §4.1 .
+ A. Balanov, T. Bendory, and W. Huleihel (2025) 
+ Confirmation bias in gaussian mixture models .
+ IEEE Transactions on Information Theory .
+ Cited by: §5 .
+ C. M. Bishop and N. M. Nasrabadi (2006) 
+ Pattern recognition and machine learning .
+ Vol. 4 , Springer .
+ Cited by: §5 .
+ H. Bock (2008) 
+ Origins and extensions of the k-means algorithm in cluster analysis .
+ Electronic journal for history of probability and statistics 4 ( 2 ), pp. 1–18 .
+ Cited by: §1 .
+ L. Bottou and Y. Bengio (1994) 
+ Convergence properties of the k-means algorithms .
+ Advances in neural information processing systems 7 .
+ Cited by: §5 .
+ J. Bradbury, R. Frostig, P. Hawkins, M. J. Johnson, C. Leary, D. Maclaurin, G. Necula, A. Paszke, J. VanderPlas, S. Wanderman-Milne, and Q. Zhang (2018) 
+ JAX: composable transformations of Python+NumPy programs 
+ External Links: Link 
+ Cited by: Appendix E .
+ X. Chen and Y. Yang (2021) 
+ Cutoff for exact recovery of gaussian mixture models .
+ IEEE Transactions on Information Theory 67 ( 6 ), pp. 4223–4238 .
+ Cited by: §1.3 .
+ H. Chernoff (1952) 
+ A measure of asymptotic efficiency for tests of a hypothesis based on the sum of observations .
+ The Annals of Mathematical Statistics , pp. 493–507 .
+ Cited by: §3.1 .
+ A. P. Dempster, N. M. Laird, and D. B. Rubin (1977) 
+ Maximum likelihood from incomplete data via the em algorithm .
+ Journal of the royal statistical society: series B (methodological) 39 ( 1 ), pp. 1–22 .
+ Cited by: §5 .
+ S. Diamond and S. Boyd (2016) 
+ CVXPY: A Python-embedded modeling language for convex optimization .
+ Journal of Machine Learning Research 17 ( 83 ), pp. 1–5 .
+ Cited by: Appendix E .
+ C. Ding and X. He (2004) 
+ K-means clustering via principal component analysis .
+ In Proceedings of the twenty-first international conference on Machine learning ,
+ pp. 29 .
+ Cited by: §E.1 ,
+ §1.2 ,
+ §1 ,
+ §4 .
+ E. W. Forgy (1965) 
+ Cluster analysis of multivariate data: efficiency versus interpretability of classifications .
+ biometrics 21 , pp. 768–769 .
+ Cited by: §1 .
+ C. Gao and A. Y. Zhang (2022) 
+ Iterative algorithm for discrete structure recovery .
+ The Annals of Statistics 50 ( 2 ), pp. 1066–1094 .
+ Cited by: §1.3 .
+ J. A. Hartigan and M. A. Wong (1979) 
+ Algorithm as 136: a k-means clustering algorithm .
+ Journal of the royal statistical society. series c (applied statistics) 28 ( 1 ), pp. 100–108 .
+ Cited by: §B.2 .
+ J. A. Hartigan (1975) 
+ Clustering algorithms .
+ John Wiley & Sons, Inc. .
+ Cited by: §B.2 ,
+ §1 ,
+ §2.2.2 .
+ S. K. Lam, A. Pitrou, and S. Seibert (2015) 
+ Numba: a llvm-based python jit compiler .
+ In Proceedings of the Second Workshop on the LLVM Compiler Infrastructure in HPC ,
+ pp. 1–6 .
+ Cited by: Appendix E ,
+ §F.4 .
+ S. Lloyd (1982) 
+ Least squares quantization in pcm .
+ IEEE transactions on information theory 28 ( 2 ), pp. 129–137 .
+ Cited by: §B.1 ,
+ §1 ,
+ §2.2.1 .
+ Y. Lu and H. H. Zhou (2016) 
+ Statistical and computational guarantees of lloyd’s algorithm and its variants .
+ arXiv preprint arXiv:1612.02099 .
+ Cited by: §1.3 .
+ J. MacQueen (1967) 
+ Multivariate observations .
+ In Proceedings ofthe 5th Berkeley Symposium on Mathematical Statisticsand Probability ,
+ Vol. 1 , pp. 281–297 .
+ Cited by: §1 .
+ T. Mitchell (1997) 
+ Twenty Newsgroups .
+ Note: UCI Machine Learning RepositoryDOI: https://doi.org/10.24432/C5C323 
+ Cited by: §E.3 ,
+ §4.2 .
+ D. G. Mixon, S. Villar, and R. Ward (2016) 
+ Clustering subgaussian mixtures by semidefinite programming .
+ arXiv .
+ External Links: 1602.06612 ,
+ Document 
+ Cited by: §E.1 ,
+ §4 .
+ N. Mousavi (2010) 
+ How tight is chernoff bound .
+ Unpublished manuscript .
+ External Links: Link 
+ Cited by: Remark C.4 .
+ M. Ndaoud (2022) 
+ Sharp optimal recovery in the two component Gaussian mixture model .
+ The Annals of Statistics 50 ( 4 ), pp. 2096–2126 .
+ Cited by: §1.3 .
+ A. Ng, M. Jordan, and Y. Weiss (2001) 
+ On spectral clustering: analysis and an algorithm .
+ Advances in neural information processing systems 14 .
+ Cited by: §E.1 ,
+ §1.2 ,
+ §4 .
+ F. Pedregosa, G. Varoquaux, A. Gramfort, V. Michel, B. Thirion, O. Grisel, M. Blondel, P. Prettenhofer, R. Weiss, V. Dubourg, J. Vanderplas, A. Passos, D. Cournapeau, M. Brucher, M. Perrot, and E. Duchesnay (2011) 
+ Scikit-learn: machine learning in Python .
+ Journal of Machine Learning Research 12 , pp. 2825–2830 .
+ Cited by: §E.1 ,
+ §E.2 ,
+ §E.3 ,
+ Appendix E ,
+ §4 .
+ J. Peng and Y. Wei (2007) 
+ Approximating k-means-type clustering via semidefinite programming .
+ SIAM journal on optimization 18 ( 1 ), pp. 186–205 .
+ Cited by: §E.1 ,
+ §1.2 .
+ F. S. Samaria and A. C. Harter (1994) 
+ Parameterisation of a stochastic model for human face identification .
+ In Proceedings of 1994 IEEE workshop on applications of computer vision ,
+ pp. 138–142 .
+ Cited by: §E.2 ,
+ §4.2 .
+ J. Shi and J. Malik (2000) 
+ Normalized cuts and image segmentation .
+ IEEE Transactions on Pattern Analysis and Machine Intelligence 22 ( 8 ), pp. 888–905 .
+ External Links: ISSN 1939-3539 ,
+ Document 
+ Cited by: §E.1 ,
+ §1.2 ,
+ §4 .
+ N. Slonim, E. Aharoni, and K. Crammer (2013) 
+ Hartigan’s k-means vs. lloyd’s k means–is it time for a change? .
+ In Proceedings of the 23rd International Joint Conference on Artificial Intelligence (IJCAI) ,
+ Cited by: §1.3 ,
+ §2.2.1 ,
+ §2.2.2 .
+ D. Steinley (2006) 
+ K-means clustering: a half-century synthesis .
+ British Journal of Mathematical and Statistical Psychology 59 ( 1 ), pp. 1–34 .
+ Cited by: §1 .
+ M. Telgarsky and A. Vattani (2010) 
+ Hartigan’s method: k-means clustering without Voronoi .
+ In Proceedings of the thirteenth international conference on artificial intelligence and statistics ,
+ pp. 820–827 .
+ Cited by: §1.3 .
+ X. Wu, V. Kumar, J. Ross Quinlan, J. Ghosh, Q. Yang, H. Motoda, G. J. McLachlan, A. Ng, B. Liu, P. S. Yu, et al. (2008) 
+ Top 10 algorithms in data mining .
+ Knowledge and information systems 14 ( 1 ), pp. 1–37 .
+ Cited by: §1 ,
+ §5 .
+ H. Zha, X. He, C. Ding, M. Gu, and H. Simon (2001) 
+ Spectral relaxation for k-means clustering .
+ Advances in neural information processing systems 14 .
+ Cited by: §1.2 ,
+ §1 ,
+ §4 .
+ Appendix 
+ Appendix organization. 
+ We begin by collecting several standard results in Appendix  A , for completeness and later reference. Appendix  B presents the clustering algorithms studied in this work in pseudo-code form. The proofs of the main results related to Lloyd’s algorithm are provided in Appendix  C , while the corresponding proofs for Hartigan’s algorithm appear in Appendix  D . Additional implementation details, including the definitions of the auxiliary clustering methods and the dataset preprocessing steps, appear in Appendix  E . Finally, Appendix  F reports further numerical experiments and supplementary discussion that complement the results in Section  4 . 
+ Appendix A Standard Results and Definitions 
+ The following are standard textbook facts in statistics. 
+ Fact A.1 (Adding Gaussian Variables) . 
+ Let ξ 1 \xi_{1} and ξ 2 \xi_{2} be i.i.d. with a normal distribution ξ 1 , ξ 2 ∼ 𝒩 ​ ( 0 , 1 ) \xi_{1},\xi_{2}\sim\mathcal{N}(0,1) and let a 1 , a 2 , b 1 , b 2 ∈ ℝ a_{1},a_{2},b_{1},b_{2}\in\mathbb{R} .
+Then, 
+ a 1 + b 1 ​ ξ 1 + a 2 + b 2 ​ ξ 2 ∼ 𝒩 ​ ( a 1 + a 2 , b 1 2 + b 2 2 ) a_{1}+b_{1}\xi_{1}+a_{2}+b_{2}\xi_{2}\sim\mathcal{N}(a_{1}+a_{2},b_{1}^{2}+b_{2}^{2}) 
+ (29) 
+ Fact A.2 . 
+ Let X ∼ 𝒩 ​ ( 0 , σ 2 ) X\sim\mathcal{N}(0,\sigma^{2}) have a normal distribution. Let − ∞ < t < 1 / 2 -\infty<t<1/2 .
+Then, 
+ 𝔼 ​ ( exp ⁡ ( t ​ X 2 ) ) = 1 1 − 2 ​ t . \mathbb{E}\left(\exp\left(tX^{2}\right)\right)=\frac{1}{\sqrt{1-2t}}. 
+ (30) 
+ Fact A.3 (Special Case of Cochran’s Theorem) . 
+ Let X ∼ 𝒩 ​ ( 0 , σ 2 ​ I d ) X\sim\mathcal{N}(0,\sigma^{2}I_{d}) be a d d -dimensional Gaussian random vector with mean zero and covariance matrix σ 2 ​ I d \sigma^{2}I_{d} , where I d I_{d} is the d × d d\times d identity matrix.
+Then 
+ ‖ X ‖ 2 ∼ σ 2 ​ χ d 2 , \|X\|^{2}\sim\sigma^{2}\chi^{2}_{d}, 
+ (31) 
+ where χ d 2 \chi^{2}_{d} denotes the chi-squared distribution with d d degrees of freedom. 
+ The above facts can be used to compute the moment-generating function of the χ 2 \chi^{2} distribution. 
+ Fact A.4 (The Moment Generating Function of χ d 2 \chi^{2}_{d} ) . 
+ Let X ∼ a ​ χ d 2 X\sim a\chi^{2}_{d} . Then 𝔼 ​ ( X ) = d ​ a \mathbb{E}(X)=da and Var ⁡ ( X ) = 2 ​ d ​ a 2 \operatorname{Var}(X)=2da^{2} .
+Let t < 1 / 2 t<1/2 . Then 
+ M X ​ ( t ) = 𝔼 ​ ( exp ⁡ ( t ​ X ) ) = ( 1 − 2 ​ t ) − d / 2 . M_{X}(t)=\mathbb{E}\left(\exp\left(tX\right)\right)=(1-2t)^{-d/2}. 
+ (32) 
+ Fact A.5 (Markov’s Inequality) . 
+ Let X X be a nonnegative random variable. Then for any a > 0 a>0 , 
+ ℙ ​ ( X ≥ a ) ≤ 𝔼 ​ ( X ) a . \mathbb{P}(X\geq a)\leq\frac{\mathbb{E}(X)}{a}. 
+ (33) 
+ Fact A.6 (Cauchy-Schwarz Inequality) . 
+ Let X X and Y Y be random variables. Then, 
+ 𝔼 ​ ( X ​ Y ) 2 ≤ 𝔼 ​ ( X 2 ) ​ 𝔼 ​ ( Y 2 ) . \mathbb{E}(XY)^{2}\leq\mathbb{E}(X^{2})\mathbb{E}(Y^{2}). 
+ (34) 
+ Fact A.7 (Chebyshev’s Inequality) . 
+ Let X X be an integrable random variable with finite variance σ 2 > 0 \sigma^{2}>0 and a finite mean. Then for any a > 0 a>0 , 
+ ℙ ​ ( | X − 𝔼 ​ ( X ) | ≥ a ​ σ ) ≤ 1 a 2 . \mathbb{P}(|X-\mathbb{E}(X)|\geq a\sigma)\leq\frac{1}{a^{2}}. 
+ (35) 
+ Fact A.8 (Hoeffding’s Inequality) . 
+ Let X 1 , X 2 , … , X n X_{1},X_{2},\dots,X_{n} be i.i.d. random variables with a i ≤ X i ≤ b i a_{i}\leq X_{i}\leq b_{i} almost surely. Let S = ∑ i = 1 n X i S=\sum_{i=1}^{n}X_{i} .
+Then for any t > 0 t>0 , 
+ ℙ ​ ( | S − 𝔼 ​ ( S ) | ≥ t ) ≤ 2 ​ exp ⁡ ( − 2 ​ t 2 ∑ i = 1 n ( b i − a i ) 2 ) . \mathbb{P}(|S-\mathbb{E}(S)|\geq t)\leq 2\exp\left(-\frac{2t^{2}}{\sum_{i=1}^{n}(b_{i}-a_{i})^{2}}\right). 
+ (36) 
+ Fact A.9 (Counting Partitions) . 
+ There are 2 n 2^{n} ways to partition n n elements into two labeled sets. The fraction of partitions with exactly S S elements in the first set (and n − S n-S in the other) is ( n S ) / 2 n \binom{n}{S}/2^{n} .
+Thus, the distribution of the cluster size S S under a uniformly random partition is Binomial ​ ( n , 1 / 2 ) \mathrm{Binomial}(n,1/2) , with mean n / 2 n/2 and variance n / 4 n/4 . Equivalently, choosing a partition uniformly at random is the same as assigning each element independently to the first set with probability 1 / 2 1/2 (and otherwise to the second set). 
+ Fact A.10 (Counting Typical Partitions) . 
+ The fractions of the partitions of n n into 2 2 identified sets with exactly S S elements in the first set (and n − S n-S in the other) are bounded by Hoeffding’s inequality (Fact  A.8 ) applied to the binomial distribution: 
+ ℙ ​ ( | S − n / 2 | ≥ q ​ n / 2 ) ≤ 2 ​ exp ⁡ ( − q 2 2 ) \mathbb{P}(|S-n/2|\geq q\sqrt{n}/2)\leq 2\exp\left(-\frac{q^{2}}{2}\right) 
+ (37) 
+ More informally, for a large n n , almost all the partitions of n n into 2 2 identified sets have about n / 2 n/2 elements in each set. 
+ Fact A.11 (Union Bound) . 
+ Let A 1 , A 2 , … , A n A_{1},A_{2},\dots,A_{n} be events. Then, 
+ ℙ ​ ( ⋃ i = 1 n A i ) ≤ ∑ i = 1 n ℙ ​ ( A i ) . \mathbb{P}\left(\bigcup_{i=1}^{n}A_{i}\right)\leq\sum_{i=1}^{n}\mathbb{P}(A_{i}). 
+ (38) 
+ Definition A.12 (Wilson’s Interval for Confidence Interval of Binomial Proportions) . 
+ The error bars for estimates of proportions in this paper are computed using Wilson’s interval. We choose this method for computing confidence intervals as it is robust to cases where the predicted proportion is close to 1 or 0, a case where other methods for computing the confidence interval give a zero-width interval regardless of the number of samples. The confidence interval is defined as: 
+ C ​ I \displaystyle CI 
+ = ( center − width , center + width ) \displaystyle=(\mathrm{center}-\mathrm{width},\mathrm{center}+\mathrm{width}) 
+ (39) 
+ center \displaystyle\mathrm{center} 
+ = n s + 1 2 ​ z α 2 n + z α 2 \displaystyle=\frac{n_{s}+\frac{1}{2}z_{\alpha}^{2}}{n+z_{\alpha}^{2}} 
+ (40) 
+ width \displaystyle\mathrm{width} 
+ = z α n + z α 2 ​ n s ​ n f n + z α 2 4 , \displaystyle=\frac{z_{\alpha}}{n+z_{\alpha}^{2}}\sqrt{\frac{n_{s}n_{f}}{n}+\frac{z_{\alpha}^{2}}{4}}~, 
+ (41) 
+ where n n is the number of experiments, with n s n_{s} and n f n_{f} being the number of successes and failures, respectively. The value z α z_{\alpha} is the 1 − α 2 1-\frac{\alpha}{2} for a standard normal distribution. In plots that use Wilson’s interval, we plot the actual estimated ratio n s / n n_{s}/n , and omit Wilson’s center. 
+ Definition A.13 (Normalized Mutual Information) . 
+ Mutual information quantifies the dependence of two random variables. In our context, we apply it to discrete random variables, although a definition for continuous random variables also exists. Let X , Y X,Y be two discrete random variables with a joint probability density function P ( X , Y ) P_{(X,Y)} . For the discrete case, the mutual information is defined as: 
+ I ​ ( X ; Y ) = ∑ x ∈ 𝒴 ∑ x ∈ 𝒳 ℙ ( X , Y ) ​ ( x , y ) ​ log ⁡ ( ℙ ( X , Y ) ​ ( x , y ) ℙ X ​ ( x ) ​ ℙ Y ​ ( y ) ) , I(X;Y)=\sum_{x\in\mathcal{Y}}\sum_{x\in\mathcal{X}}\mathbb{P}_{(X,Y)}(x,y)\log\left(\frac{\mathbb{P}_{(X,Y)}(x,y)}{\mathbb{P}_{X}(x)\mathbb{P}_{Y}(y)}\right)~, 
+ (42) 
+ where P X P_{X} and P Y P_{Y} are the marginal probability density functions of X X and Y Y , respectively. 
+ To compare the partitions obtained through k k -means to the true partitions, we use the Normalized Mutual Information (NMI). We calculate the NMI using the implementation provided by scikit-learn, which normalizes the mutual information (Equation ( 42 )) to range from 0 to 1, where 1 indicates perfect correlation, and 0 indicates no dependence. 
+ Appendix B k-Means Algorithms 
+ B.1 Lloyd’s k k -Means Algorithm 
+ Algorithm  1 is a description of Lloyd’s k k -means algorithm (Lloyd, 1982 ) . 
+ Remark B.1 (Lloyd’s Algorithm Initialization) . 
+ We note that there are two approaches to initializing the algorithm: using an initial partition (as discussed in this paper) or using initial guess centers.
+In the case of initialization based on initial centers, the first iteration of the algorithm would produce partitions: the argument in this paper proves that in the settings of this paper, the first partition produced by the algorithm is a fixed point of the algorithm (with high probability, with the possible exception of very unbalanced partitions). So, unless the initial guess is sufficiently good to produce the correct partition immediately (or, possibly, through some unusually unbalanced partitions), the algorithm will not converge to the correct partition. 
+ Algorithm 1 Lloyd’s k k -Means Algorithm 
+ 1:   Input: Dataset X = { x 1 , x 2 , … , x n } X=\{x_{1},x_{2},\ldots,x_{n}\} , number of clusters K K ,
+initial partition C = { C 1 , C 2 , … , C K } C=\{C_{1},C_{2},\ldots,C_{K}\} based on the indices.
+ 2:  Compute initial cluster centroids: μ ^ j = 1 | C j | ​ ∑ x i ∈ C j x i \widehat{\mu}_{j}=\frac{1}{|C_{j}|}\sum_{x_{i}\in C_{j}}x_{i} for j = 1 , … , K j=1,\ldots,K 
+ 3:   repeat 
+ 4:    changed ← false \text{changed}\leftarrow\text{false} 
+ 5:    for each sample i i in dataset X X do 
+ 6:    Let C m C_{m} be the cluster containing i i 
+ 7:     for each cluster C j C_{j} do 
+ 8:     Compute the distance to the cluster centroid
+ 9:       Δ Lloyd 2 ​ ( x i , C j ) = ‖ x i − μ ^ j ‖ 2 \Delta_{\text{Lloyd}}^{2}(x_{i},C_{j})=\|x_{i}-\widehat{\mu}_{j}\|^{2} 
+ 10:     end for 
+ 11:    Find j new = arg ⁡ min j ⁡ Δ Lloyd 2 ​ ( x i , C j ) j_{\text{new}}=\operatornamewithlimits{\arg\min}_{j}\Delta_{\text{Lloyd}}^{2}(x_{i},C_{j}) 
+ 12:     if j new ≠ m j_{\text{new}}\neq m then 
+ 13:     Move i i from C m C_{m} to C j new C_{j_{\text{new}}} 
+ 14:      changed ← true \text{changed}\leftarrow\text{true} 
+ 15:     end if 
+ 16:    end for 
+ 17:   Update cluster centroids: μ ^ j = 1 | C j | ​ ∑ x i ∈ C j x i \widehat{\mu}_{j}=\frac{1}{|C_{j}|}\sum_{x_{i}\in C_{j}}x_{i} for j = 1 , … , K j=1,\ldots,K 
+ 18:   until changed = false \text{changed}=\text{false} 
+ 19:   Return: Clusters C 1 , C 2 , … , C K C_{1},C_{2},\ldots,C_{K} and centers μ ^ 1 , μ ^ 2 , … , μ ^ K \widehat{\mu}_{1},\widehat{\mu}_{2},\ldots,\widehat{\mu}_{K} 
+ B.2 Hartigan’s k k -Means Algorithm 
+ Hartigan’s k k -means algorithm is described in Algorithm  2 .
+We note that the algorithm is not defined when one of the subsets is empty; unlike Lloyd’s algorithm, Hartigan’s algorithm cannot reach an empty-cluster state if the initialization has no empty clusters. 
+ Hartigan’s assignment criterion based on the weighted distance in Equation ( 9 ) is, in fact, equivalent to a greedy reassignment that minimizes the k k -means loss (Equation ( 5 )) across all possible assignments available with the current clusters (without reassigning any other samples);
+Hartigan’s criterion is computationally more efficient than a direct naive computation of the loss.
+For details, see (Hartigan, 1975 ) .
+A more efficient version of the algorithm is available in (Hartigan and Wong, 1979 ) . 
+ Algorithm 2 Hartigan’s k k -Means Algorithm 
+ 1:   Input: Dataset X = { x 1 , x 2 , … , x n } X=\{x_{1},x_{2},\ldots,x_{n}\} , number of clusters K K ,
+initial partition C = { C 1 , C 2 , … , C K } C=\{C_{1},C_{2},\ldots,C_{K}\} based on the indices.
+ 2:  Compute initial cluster centroids: μ ^ j = 1 | C j | ​ ∑ x i ∈ C j x i \widehat{\mu}_{j}=\frac{1}{|C_{j}|}\sum_{x_{i}\in C_{j}}x_{i} for j = 1 , … , K j=1,\ldots,K 
+ 3:   repeat 
+ 4:    changed ← false \text{changed}\leftarrow\text{false} 
+ 5:    for each sample i i in dataset X X do 
+ 6:    Let C m C_{m} be the cluster containing i i 
+ 7:     if | C m | > 1 |C_{m}|>1 then 
+ 8:      for each cluster C j C_{j} do 
+ 9:       if m = j m=j then 
+ 10:       Compute the Hartigan weighted distance with respect to current cluster j j 
+ 11:         Δ Hartigan 2 ​ ( x i , C j ) = | C j | | C j | − 1 ​ ‖ x i − μ ^ j ‖ 2 \Delta_{\text{Hartigan}}^{2}(x_{i},C_{j})=\frac{|C_{j}|}{|C_{j}|-1}\|x_{i}-\widehat{\mu}_{j}\|^{2} 
+ 12:       else 
+ 13:       Compute the Hartigan weighted distance with respect to alternative cluster j j 
+ 14:         Δ Hartigan 2 ​ ( x i , C j ) = | C j | | C j | + 1 ​ ‖ x i − μ ^ j ‖ 2 \Delta_{\text{Hartigan}}^{2}(x_{i},C_{j})=\frac{|C_{j}|}{|C_{j}|+1}\left\|x_{i}-\widehat{\mu}_{j}\right\|^{2} 
+ 15:       end if 
+ 16:      end for 
+ 17:     Find j new = arg ⁡ min j ⁡ Δ Hartigan 2 ​ ( x i , C j ) j_{\text{new}}=\operatornamewithlimits{\arg\min}_{j}\Delta_{\text{Hartigan}}^{2}(x_{i},C_{j}) 
+ 18:      if j new ≠ m j_{\text{new}}\neq m and Δ Hartigan 2 ​ ( x i , C j new ) < Δ Hartigan 2 ​ ( x i , C m ) \Delta_{\text{Hartigan}}^{2}(x_{i},C_{j_{\text{new}}})<\Delta_{\text{Hartigan}}^{2}(x_{i},C_{m}) then 
+ 19:      Move i i from C m C_{m} to C j new C_{j_{\text{new}}} 
+ 20:      Update cluster centroids μ ^ m \widehat{\mu}_{m} and μ ^ j new \widehat{\mu}_{j_{\text{new}}} 
+ 21:       changed ← true \text{changed}\leftarrow\text{true} 
+ 22:      end if 
+ 23:     end if 
+ 24:    end for 
+ 25:   until changed = false \text{changed}=\text{false} 
+ 26:   Return: Clusters C 1 , C 2 , … , C K C_{1},C_{2},\ldots,C_{K} and centers μ ^ 1 , μ ^ 2 , … , μ ^ K \widehat{\mu}_{1},\widehat{\mu}_{2},\ldots,\widehat{\mu}_{K} 
+ Appendix C Lloyd’s Algorithm Proofs 
+ This section contains the proofs of the theorems, lemmas, and corollaries presented in the main text related to Lloyd’s algorithm, along with some additional auxiliary results and remarks.
+For convenience, we restate the theorems, lemmas, and corollaries before their proofs. This results in some redundancy in text and numbering—some equation numbers might seem to be out of sequence—but it may make the proofs easier to follow. 
+ C.1 Proof of Lemma  3.3 
+ We restate Lemma  3.3 and provide a proof. 
+ See 3.3 
+ Proof. 
+ It holds that 
+ ℙ ( Y 1 − Y 2 − m ≤ 0 ) = ℙ ​ ( − ( Y 1 − Y 2 − m ) ≥ 0 ) = ℙ ​ ( exp ⁡ ( − t ​ ( Y 1 − Y 2 − m ) ) ≥ 1 ) ​ for all  ​ t > 0 . \begin{split}\mathbb{P}&\left(Y_{1}-Y_{2}-m\leq 0\right)\\
+&=\mathbb{P}\left(-(Y_{1}-Y_{2}-m)\geq 0\right)\\
+&=\mathbb{P}\left(\exp\left(-t(Y_{1}-Y_{2}-m)\right)\geq 1\right)~~\text{for all }t>0.\end{split} 
+ (43) 
+ Using Markov’s inequality (Equation ( 33 )): 
+ ℙ ​ ( Y 1 − Y 2 − m ≤ 0 ) ≤ 𝔼 ​ ( exp ⁡ ( − t ​ ( Y 1 − Y 2 − m ) ) ) = exp ⁡ ( t ​ m ) ​ 𝔼 ​ ( exp ⁡ ( − t ​ Y 1 ) ​ exp ⁡ ( t ​ Y 2 ) ) \begin{split}\mathbb{P}\left(Y_{1}-Y_{2}-m\leq 0\right)\leq&\mathbb{E}\left(\exp\left(-t(Y_{1}-Y_{2}-m)\right)\right)\\
+=&\exp\left(tm\right)\mathbb{E}\left(\exp\left(-tY_{1}\right)\exp\left(tY_{2}\right)\right)\end{split} 
+ (44) 
+ Using the Cauchy-Schwarz inequality (Equation ( 34 )): 
+ ℙ ​ ( Y 1 − Y 2 − m ≤ 0 ) ≤ exp ⁡ ( t ​ m ) ​ 𝔼 ​ ( exp ⁡ ( − 2 ​ t ​ Y 1 ) ) ​ 𝔼 ​ ( exp ⁡ ( 2 ​ t ​ Y 2 ) ) . \begin{split}\mathbb{P}\left(Y_{1}-Y_{2}-m\leq 0\right)\leq&\exp\left(tm\right)\sqrt{\mathbb{E}\left(\exp\left(-2tY_{1}\right)\right)\mathbb{E}\left(\exp\left(2tY_{2}\right)\right)}~.\end{split} 
+ (45) 
+ Next, using Equation ( 32 ), if we further assume − 2 ​ t ​ b 1 < 1 / 2 -2tb_{1}<1/2 and 2 ​ t ​ b 2 < 1 / 2 2tb_{2}<1/2 (which we will show are satisfied at the optimal t t ), we have: 
+ ℙ ​ ( Y 1 − Y 2 − m ≤ 0 ) ≤ exp ⁡ ( t ​ m ) ​ ( 1 + 4 ​ t ​ b 1 ) − d / 2 ​ ( 1 − 4 ​ t ​ b 2 ) − d / 2 = exp ⁡ ( t ​ m ) ​ ( ( 1 + 4 ​ t ​ b 1 ) ​ ( 1 − 4 ​ t ​ b 2 ) ) − d / 4 \begin{split}\mathbb{P}\left(Y_{1}-Y_{2}-m\leq 0\right)\leq&\exp\left(tm\right)\sqrt{\left(1+4tb_{1}\right)^{-d/2}\left(1-4tb_{2}\right)^{-d/2}}\\
+=&\exp\left(tm\right)\left(\left(1+4tb_{1}\right)\left(1-4tb_{2}\right)\right)^{-d/4}\end{split} 
+ (46) 
+ The expression ( 4 ​ b 1 ​ t + 1 ) ​ ( 1 − 4 ​ b 2 ​ t ) \left(4b_{1}t+1\right)\left(1-4b_{2}t\right) is maximized at 
+ t max = b 1 − b 2 8 ​ b 1 ​ b 2 . t_{\text{max}}=\frac{b_{1}-b_{2}}{8b_{1}b_{2}}. 
+ (47) 
+ Using simple algebra for the expression at t max t_{\text{max}} , we have, 
+ ( ( 1 + 4 ​ t max ​ b 1 ) ​ ( 1 − 4 ​ t max ​ b 2 ) ) = ( b 1 + b 2 ) 2 4 ​ b 1 ​ b 2 , \big(\left(1+4t_{\text{max}}b_{1}\right)\left(1-4t_{\text{max}}b_{2}\right)\big)=\frac{\left(b_{1}+b_{2}\right){}^{2}}{4b_{1}b_{2}}~, 
+ (48) 
+ and 
+ ( ( b 1 + b 2 ) 2 4 ​ b 1 ​ b 2 ) − 1 = 1 − ( b 1 − b 2 b 1 + b 2 ) 2 . \left(\frac{\left(b_{1}+b_{2}\right){}^{2}}{4b_{1}b_{2}}\right)^{-1}=1-\left(\frac{b_{1}-b_{2}}{b_{1}+b_{2}}\right)^{2}~. 
+ (49) 
+ Substituting Equations ( 47 ), ( 48 ) and ( 49 ) into Equation ( 46 ), we obtain the desired result. 
+ It remains to check that the assumptions for Equation ( 46 ) are satisfied at t max t_{\text{max}} .
+The first assumption − 2 ​ t ​ b 1 < 1 / 2 -2tb_{1}<1/2 holds because b 1 > b 2 > 0 b_{1}>b_{2}>0 : 
+ − 2 ​ t max ​ b 1 = − b 1 − b 2 4 ​ b 2 = b 2 − b 1 4 ​ b 2 = 1 4 − b 1 4 ​ b 2 < 1 / 2 . -2t_{\text{max}}b_{1}=-\frac{b_{1}-b_{2}}{4b_{2}}=\frac{b_{2}-b_{1}}{4b_{2}}=\frac{1}{4}-\frac{b_{1}}{4b_{2}}<1/2. 
+ (50) 
+ The second assumption 2 ​ t ​ b 2 < 1 / 2 2tb_{2}<1/2 holds because b 1 > b 2 > 0 b_{1}>b_{2}>0 : 
+ 2 ​ t max ​ b 2 = b 1 − b 2 4 ​ b 1 < b 1 4 ​ b 1 < 1 / 2 . ∎ 2t_{\text{max}}b_{2}=\frac{b_{1}-b_{2}}{4b_{1}}<\frac{b_{1}}{4b_{1}}<1/2.\qed 
+ (51) 
+ Remark C.1 (Intuition) . 
+ Under the assumptions of Lemma  3.3 , we have the variables Y 1 ∼ b 1 ​ χ d 2 Y_{1}\sim b_{1}\chi^{2}_{d} and Y 2 ∼ b 2 ​ χ d 2 Y_{2}\sim b_{2}\chi^{2}_{d} .
+The expected value of Z ~ 1 \tilde{Z}_{1} is 𝔼 ​ ( Z ~ 1 ) = d ⋅ b 1 \mathbb{E}\left(\tilde{Z}_{1}\right)=d\cdot b_{1} and the expected value of Z ~ 2 \tilde{Z}_{2} is 𝔼 ​ ( Z ~ 2 ) = d ⋅ b 2 \mathbb{E}\left(\tilde{Z}_{2}\right)=d\cdot b_{2} . Since b 1 > b 2 b_{1}>b_{2} , the centroid of Z ~ 1 \tilde{Z}_{1} is greater than that of Z ~ 2 \tilde{Z}_{2} . As d d increases, the distributions are more concentrated around their means, and therefore we expect that the difference Y 1 − Y 2 Y_{1}-Y_{2} 
+will be positive with a probability that increases with d d . The Lemma states that the probability of a negative value decreases like ( 1 − ( b 1 − b 2 b 1 + b 2 ) 2 ) d / 4 \left(1-\left(\frac{b_{1}-b_{2}}{b_{1}+b_{2}}\right)^{2}\right)^{d/4} .
+In other words, since ( 1 − ( b 1 − b 2 b 1 + b 2 ) 2 ) < 1 \left(1-\left(\frac{b_{1}-b_{2}}{b_{1}+b_{2}}\right)^{2}\right)<1 , we can obtain any desired small probability of Y 1 − Y 2 ≤ m Y_{1}-Y_{2}\leq m simply by increasing d d . 
+ C.2 Proofs of Section  3.1 : the Distribution of Distances to the Cluster Centers 
+ C.2.1 Distance to the Current Cluster’s Center 
+ We restate Lemma  3.1 and provide a proof. 
+ See 3.1 
+ Proof. 
+ Consider the setting of Model  2.1 , and fix the true cluster assignments { z i ⋆ } \{z_{i}^{\star}\} as in Model  2.1 (c) together with a current cluster assignment z z as in Definition  2.2 .
+Without loss of generality (W.L.O.G.), assume sample i i which is currently assigned to cluster  C j C_{j} , belongs to ground-truth class  ℓ \ell , i.e. z i ⋆ = ℓ z^{\star}_{i}=\ell . 
+ The difference between the sample x i x_{i} and the centroid μ ^ j \widehat{\mu}_{j} of cluster C j C_{j} to which x i x_{i} is currently assigned is: 
+ x i − μ ^ j \displaystyle x_{i}-\widehat{\mu}_{j} 
+ = μ ℓ ⋆ + ξ i − μ ^ j \displaystyle=\mu_{\ell}^{\star}+\xi_{i}-\widehat{\mu}_{j} 
+ (52) 
+ = μ ℓ ⋆ + ξ i − 1 | C j | ​ ∑ k ∈ C j x k \displaystyle=\mu_{\ell}^{\star}+\xi_{i}-\frac{1}{|C_{j}|}\sum_{k\in C_{j}}x_{k} 
+ (53) 
+ = μ ℓ ⋆ + ξ i − 1 | C j | ​ ∑ k ∈ C j ( μ z k ⋆ ⋆ + ξ k ) \displaystyle=\mu_{\ell}^{\star}+\xi_{i}-\frac{1}{|C_{j}|}\sum_{k\in C_{j}}\left(\mu_{z^{\star}_{k}}^{\star}+\xi_{k}\right) 
+ (54) 
+ = ( 1 − | C j ∩ S ℓ ⋆ | | C j | ) ​ μ ℓ ⋆ − | C j ∩ S ℓ ¯ ⋆ | | C j | ​ μ ℓ ¯ ⋆ + ξ i − 1 | C j | ​ ∑ k ∈ C j ξ k \displaystyle=\left(1-\frac{|C_{j}\cap S^{\star}_{\ell}|}{|C_{j}|}\right)\mu_{\ell}^{\star}-\frac{|C_{j}\cap S^{\star}_{\overline{\ell}}|}{|C_{j}|}\mu_{\overline{\ell}}^{\star}+\xi_{i}-\frac{1}{|C_{j}|}\sum_{k\in C_{j}}\xi_{k} 
+ (55) 
+ Using the notation R j ℓ = | C j ∩ S ℓ ⋆ | / | C j | R^{\ell}_{j}=|C_{j}\cap S^{\star}_{\ell}|/|C_{j}| introduced in Definition ( 2.4 ), Equation ( 55 ) becomes 
+ x i − μ ^ j \displaystyle x_{i}-\widehat{\mu}_{j} 
+ = ( 1 − R j ℓ ) ​ μ ℓ ⋆ − R j ℓ ¯ ​ μ ℓ ¯ ⋆ + ξ i − 1 | C j | ​ ∑ k ∈ C j ξ k \displaystyle=(1-R_{j}^{\ell})\mu_{\ell}^{\star}-R_{j}^{\overline{\ell}}\mu_{\overline{\ell}}^{\star}+\xi_{i}-\frac{1}{|C_{j}|}\sum_{k\in C_{j}}\xi_{k} 
+ (56) 
+ = ( 1 − R j ℓ ) − ( 1 − R j ℓ ) ​ μ ℓ ¯ ⋆ + ξ i − 1 | C j | ​ ∑ k ∈ C j ξ k \displaystyle=(1-R_{j}^{\ell})-(1-R^{\ell}_{j})\mu_{\overline{\ell}}^{\star}+\xi_{i}-\frac{1}{|C_{j}|}\sum_{k\in C_{j}}\xi_{k} 
+ (57) 
+ = ( 1 − R j ℓ ) ​ ( μ ℓ ⋆ − μ ℓ ¯ ⋆ ) + ( 1 − 1 | C j | ) ​ ξ i − 1 | C j | ​ ∑ k ∈ C j \ { i } ξ k . \displaystyle=(1-R_{j}^{\ell})(\mu_{\ell}^{\star}-\mu_{\overline{\ell}}^{\star})+\left(1-\frac{1}{|C_{j}|}\right)\xi_{i}-\frac{1}{|C_{j}|}\sum_{k\in C_{j}\backslash\{i\}}\xi_{k}. 
+ (58) 
+ In Equation ( 57 ) we used R j ℓ ¯ = 1 − R j ℓ R_{j}^{\overline{\ell}}=1-R_{j}^{\ell} , and Equation ( 58 ) follows by splitting the
+sum as ∑ k ∈ C j ξ k = ξ i + ∑ k ∈ C j ∖ { i } ξ k \sum_{k\in C_{j}}\xi_{k}=\xi_{i}+\sum_{k\in C_{j}\setminus\{i\}}\xi_{k} . 
+ By the definition of μ ℓ ⋆ \mu_{\ell}^{\star} in Model  2.1 (a), the first term in Equation ( 58 ) has variance 
+ Var ​ [ ( 1 − R j ℓ ) ​ ( μ ℓ ⋆ − μ ℓ ¯ ⋆ ) ] = ( 1 − R j ℓ ) 2 ​ Var ​ ( μ ℓ ⋆ − μ ℓ ¯ ⋆ ) = 2 ​ ( 1 − R j ℓ ) 2 ​ τ 2 . \displaystyle\mathrm{Var}\!\left[(1-R_{j}^{\ell})(\mu_{\ell}^{\star}-\mu_{\overline{\ell}}^{\star})\right]=(1-R_{j}^{\ell})^{2}\,\mathrm{Var}\!\left(\mu_{\ell}^{\star}-\mu_{\overline{\ell}}^{\star}\right)=2(1-R_{j}^{\ell})^{2}\tau^{2}. 
+ (59) 
+ Moreover, since ξ i \xi_{i} defined in Model  2.1 and the noise terms are i.i.d. with variance σ 2 \sigma^{2} , the second (noise) term in Equation ( 58 ) satisfies 
+ Var ​ [ ( 1 − 1 | C j | ) ​ ξ i − 1 | C j | ​ ∑ k ∈ C j ∖ { i } ξ k ] \displaystyle\mathrm{Var}\!\left[\left(1-\frac{1}{|C_{j}|}\right)\xi_{i}-\frac{1}{|C_{j}|}\sum_{k\in C_{j}\setminus\{i\}}\xi_{k}\right] 
+ = ( 1 − 1 | C j | ) 2 ​ σ 2 + 1 | C j | 2 ​ ( | C j | − 1 ) ​ σ 2 \displaystyle=\left(1-\frac{1}{|C_{j}|}\right)^{2}\sigma^{2}+\frac{1}{|C_{j}|^{2}}\,(|C_{j}|-1)\sigma^{2} 
+ = ( 1 − 1 | C j | ) ​ σ 2 . \displaystyle=\left(1-\frac{1}{|C_{j}|}\right)\sigma^{2}. 
+ (60) 
+ Therefore, by Equations ( 29 ), ( 59 )–( C.2.1 ), and the independence assumptions in
+Model  2.1 (a)–(b), the random vector in ( 58 ) is Gaussian with zero mean and isotropic
+covariance. In particular, 
+ x i − μ ^ j ∼ 𝒩 ​ ( 0 , ( 2 ​ ( 1 − R j ℓ ) 2 ​ τ 2 + ( 1 − 1 | C j | ) ​ σ 2 ) ​ I d ) . x_{i}-\widehat{\mu}_{j}\sim\mathcal{N}\!\left(0,\;\left(2(1-R^{\ell}_{j})^{2}\tau^{2}+\left(1-\frac{1}{|C_{j}|}\right)\sigma^{2}\right)I_{d}\right). 
+ (61) 
+ Using Equation ( 31 ), we obtain the Lemma.
+∎ 
+ The following lemma identifies the case of a single misassignment at “the most favorable case” in the sense that it maximizes the value of α cur {\alpha_{\mathrm{cur}}} . 
+ Lemma C.2 (”Most favorable case”) . 
+ Consider the setting of Model  2.1 . Fix i ∈ [ n ] i\in[n] and let i ∈ C j ∩ S ℓ ⋆ i\in C_{j}\cap S_{\ell}^{\star} , and recall R j ℓ R_{j}^{\ell} from Definition  2.4 , and
+ α cur {\alpha_{\mathrm{cur}}} from Equation ( 10 ).
+Then, α cur {\alpha_{\mathrm{cur}}} is maximized at the smallest feasible purity
+ R j ℓ = 1 / | C j | R_{j}^{\ell}=1/|C_{j}| (equivalently | C j ∩ S ℓ ⋆ | = 1 |C_{j}\cap S_{\ell}^{\star}|=1 ). In this case, 
+ ‖ x i − μ ^ j ‖ 2 ∼ ω cur ​ χ d 2 , where ω cur := ( 1 − 1 | C j | ) ​ σ 2 + 2 ​ τ 2 ​ ( | C j | − 1 ) 2 | C j | 2 , \displaystyle\|x_{i}-\widehat{\mu}_{j}\|^{2}\sim{\omega}_{\mathrm{cur}}\,\chi_{d}^{2},\qquad\text{where}\quad{\omega}_{\mathrm{cur}}:=\Bigl(1-\frac{1}{|C_{j}|}\Bigr)\sigma^{2}+\frac{2\tau^{2}(|C_{j}|-1)^{2}}{|C_{j}|^{2}}, 
+ (62) 
+ and for all feasible R j ℓ R_{j}^{\ell} , we have 
+ α cur ≤ ω cur = σ 2 ​ ( 1 − 1 | C j | ) + 2 ​ τ 2 ​ ( | C j | − 1 ) 2 | C j | 2 . {\alpha_{\mathrm{cur}}}\leq{\omega}_{\mathrm{cur}}=\sigma^{2}\left(1-\frac{1}{|C_{j}|}\right)+\frac{2\tau^{2}\left(|C_{j}|-1\right)^{2}}{|C_{j}|^{2}}. 
+ (63) 
+ Proof. 
+ Since i ∈ C j ∩ S ℓ ⋆ i\in C_{j}\cap S_{\ell}^{\star} implies
+ R j ℓ ≥ 1 / | C j | R_{j}^{\ell}\geq 1/|C_{j}| , and r ↦ ( 1 − r ) 2 r\mapsto(1-r)^{2} is decreasing on [ 0 , 1 ] [0,1] , we get
+ ( 1 − R j ℓ ) 2 ≤ ( 1 − 1 / | C j | ) 2 (1-R_{j}^{\ell})^{2}\leq(1-1/|C_{j}|)^{2} , hence α cur ≤ ω cur {\alpha_{\mathrm{cur}}}\leq{\omega}_{\mathrm{cur}} . Substituting R j ℓ = 1 / | C j | R_{j}^{\ell}=1/|C_{j}| yields the expression for
+ ω cur {\omega}_{\mathrm{cur}} .
+∎ 
+ C.2.2 The Distance to a Different Cluster’s Center 
+ First, we consider the distribution of distances from a sample to a cluster to which it does not belong.
+We restate Lemma  3.2 and provide a proof. 
+ See 3.2 
+ Proof. 
+ Consider the setting of Model  2.1 , and fix the true cluster assignments { z i ⋆ } \{z_{i}^{\star}\} as in Model  2.1 (c) together with a current cluster assignment z z as in Definition  2.2 .
+W.L.O.G., assume sample i i which is currently assigned to cluster  C j C_{j} , belongs to ground-truth class  ℓ \ell , i.e. z i ⋆ = ℓ z^{\star}_{i}=\ell , and consider cluster  C j ¯ C_{\overline{j}} which does not contain sample  i i , so i ∉ C j ¯ i\notin C_{\overline{j}} . 
+ The difference from sample  x i x_{i} to the centroid  μ ^ j ¯ \widehat{\mu}_{\overline{j}} of cluster  C j ¯ C_{\overline{j}} is: 
+ x i − μ ^ j ¯ \displaystyle x_{i}-\widehat{\mu}_{\overline{j}} 
+ = μ ℓ ⋆ + ξ i − μ ^ j ¯ \displaystyle=\mu_{\ell}^{\star}+\xi_{i}-\widehat{\mu}_{\overline{j}} 
+ (64) 
+ = μ ℓ ⋆ + ξ i − 1 | C j ¯ | ​ ∑ k ∈ C j ¯ x k \displaystyle=\mu_{\ell}^{\star}+\xi_{i}-\frac{1}{|C_{\overline{j}}|}\sum_{k\in C_{\overline{j}}}x_{k} 
+ (65) 
+ = μ ℓ ⋆ + ξ i − 1 | C j ¯ | ​ ∑ k ∈ C j ¯ ( μ z k ⋆ ⋆ + ξ k ) \displaystyle=\mu_{\ell}^{\star}+\xi_{i}-\frac{1}{|C_{\overline{j}}|}\sum_{k\in C_{\overline{j}}}\left(\mu_{z^{\star}_{k}}^{\star}+\xi_{k}\right) 
+ (66) 
+ = μ ℓ ⋆ − 1 | C j ¯ | ​ ∑ k ∈ C j ¯ μ z k ⋆ ⋆ + ξ i − 1 | C j ¯ | ​ ∑ k ∈ | C j ¯ | ξ k \displaystyle=\mu_{\ell}^{\star}-\frac{1}{|C_{\overline{j}}|}\sum_{k\in C_{\overline{j}}}\mu_{z^{\star}_{k}}^{\star}+\xi_{i}-\frac{1}{|C_{\overline{j}}|}\sum_{k\in|C_{\overline{j}}|}\xi_{k} 
+ (67) 
+ = μ ℓ ⋆ − | C j ¯ ∩ S ℓ ⋆ | | C j ¯ | ​ μ ℓ ⋆ − | C j ¯ ∩ S ℓ ¯ ⋆ | | C j ¯ | ​ μ ℓ ¯ ⋆ + ξ i − 1 | C j ¯ | ​ ∑ k ∈ | C j ¯ | ξ k \displaystyle=\mu_{\ell}^{\star}-\frac{|C_{\overline{j}}\cap S^{\star}_{\ell}|}{|C_{\overline{j}}|}\mu_{\ell}^{\star}-\frac{|C_{\overline{j}}\cap S^{\star}_{\overline{\ell}}|}{|C_{\overline{j}}|}\mu_{\overline{\ell}}^{\star}+\xi_{i}-\frac{1}{|C_{\overline{j}}|}\sum_{k\in|C_{\overline{j}}|}\xi_{k} 
+ (68) 
+ = ( 1 − | C j ¯ ∩ S ℓ ⋆ | | C j ¯ | ) ​ μ ℓ ⋆ − | C j ¯ ∩ S ℓ ¯ ⋆ | | C j ¯ | ​ μ ℓ ¯ ⋆ + ξ i − 1 | C j ¯ | ​ ∑ k ∈ C j ¯ ξ k . \displaystyle=\left(1-\frac{|C_{\overline{j}}\cap S^{\star}_{\ell}|}{|C_{\overline{j}}|}\right)\mu_{\ell}^{\star}-\frac{|C_{\overline{j}}\cap S^{\star}_{\overline{\ell}}|}{|C_{\overline{j}}|}\mu_{\overline{\ell}}^{\star}+\xi_{i}-\frac{1}{|C_{\overline{j}}|}\sum_{k\in C_{\overline{j}}}\xi_{k}. 
+ (69) 
+ Using the notation R j ℓ = | C j ∩ S ℓ ⋆ | / | C j | R^{\ell}_{j}=|C_{j}\cap S^{\star}_{\ell}|/|C_{j}| introduced in Definition ( 2.4 ), this becomes 
+ x i − μ ^ j ¯ \displaystyle x_{i}-\widehat{\mu}_{\overline{j}} 
+ = ( 1 − R j ¯ ℓ ) ​ μ ℓ ⋆ − R j ¯ ℓ ¯ ​ μ ℓ ¯ ⋆ + ξ i − 1 | C j ¯ | ​ ∑ k ∈ C j ¯ ξ k \displaystyle=(1-R^{\ell}_{\overline{j}})\,\mu_{\ell}^{\star}-R_{\overline{j}}^{\bar{\ell}}\,\mu_{\overline{\ell}}^{\star}+\xi_{i}-\frac{1}{|C_{\overline{j}}|}\sum_{k\in C_{\overline{j}}}\xi_{k} 
+ = ( 1 − R j ¯ ℓ ) ​ ( μ ℓ ⋆ − μ ℓ ¯ ⋆ ) + ξ i − 1 | C j ¯ | ​ ∑ k ∈ C j ¯ ξ k . \displaystyle=(1-R^{\ell}_{\overline{j}})(\mu_{\ell}^{\star}-\mu_{\overline{\ell}}^{\star})+\xi_{i}-\frac{1}{|C_{\overline{j}}|}\sum_{k\in C_{\overline{j}}}\xi_{k}. 
+ (70) 
+ where we have used R j ¯ ℓ ¯ = 1 − R j ¯ ℓ R_{\overline{j}}^{\overline{\ell}}=1-R_{\overline{j}}^{{\ell}} . 
+ It follows, using Equations ( 29 ), ( 59 ) and the independence of the random variables as defined in Model  2.1 (a)–(b), that the difference is distributed as 
+ x i − μ ^ j ¯ ∼ 𝒩 ​ ( 0 , ( 2 ​ ( 1 − R j ¯ ℓ ) 2 ​ τ 2 + ( 1 + 1 | C j ¯ | ) ​ σ 2 ) ​ I d ) , x_{i}-\widehat{\mu}_{\overline{j}}\sim\mathcal{N}\!\left(0,\;\left(2(1-R^{\ell}_{\overline{j}})^{2}\tau^{2}+\left(1+\frac{1}{|C_{\overline{j}}|}\right)\sigma^{2}\right)I_{d}\right), 
+ (71) 
+ using the assumption i ∉ C j ¯ i\notin C_{\overline{j}} .
+Using Equation ( 31 ), we obtain the claim.
+∎ 
+ Lemma C.3 (”Most favorable case” for the other centroid) . 
+ Consider the setting of Model  2.1 . Fix i ∈ [ n ] i\in[n] and suppose i ∈ C j ∩ S ℓ ⋆ i\in C_{j}\cap S_{\ell}^{\star} , and recall R j ℓ R_{j}^{\ell} from Definition  2.4 , and α alt \alpha_{\mathrm{alt}} from Equation ( 11 ).
+Then, for fixed | C j ¯ | |C_{\overline{j}}| , the scale α alt \alpha_{\mathrm{alt}} is minimized at the largest feasible purity R j ¯ ℓ = 1 R_{\overline{j}}^{\ell}=1 (equivalently C j ¯ ⊆ S ℓ ⋆ C_{\overline{j}}\subseteq S_{\ell}^{\star} ). In this case, 
+ ‖ x i − μ ^ j ¯ ‖ 2 ∼ ω alt ​ χ d 2 , where ω alt := ( 1 + 1 | C j ¯ | ) ​ σ 2 , \displaystyle\|x_{i}-\widehat{\mu}_{\overline{j}}\|^{2}\sim{\omega}_{\mathrm{alt}}\,\chi_{d}^{2},\qquad\text{where}\quad{\omega}_{\mathrm{alt}}:=\Bigl(1+\frac{1}{|C_{\overline{j}}|}\Bigr)\sigma^{2}, 
+ (72) 
+ and for all feasible R j ¯ ℓ R_{\overline{j}}^{\ell} we have 
+ α alt ≥ ω alt = ( 1 + 1 | C j ¯ | ) ​ σ 2 . \alpha_{\mathrm{alt}}\geq{\omega}_{\mathrm{alt}}=\left(1+\frac{1}{|C_{\overline{j}}|}\right)\sigma^{2}. 
+ (73) 
+ Proof. 
+ Clearly, we have, τ 2 ​ ( 1 − R j ¯ ℓ ) 2 ≥  0 \tau^{2}\bigl(1-R_{\overline{j}}^{\ell}\bigr)^{2}\;\geq\;0 , and therefore 
+ α alt = 2 ​ τ 2 ​ ( 1 − R j ¯ ℓ ) 2 + ( 1 + 1 | C j ¯ | ) ​ σ 2 ≥ ( 1 + 1 | C j ¯ | ) ​ σ 2 = ω alt . \displaystyle\alpha_{\mathrm{alt}}=2\tau^{2}\bigl(1-R_{\overline{j}}^{\ell}\bigr)^{2}+\Bigl(1+\frac{1}{|C_{\overline{j}}|}\Bigr)\sigma^{2}\;\geq\;\Bigl(1+\frac{1}{|C_{\overline{j}}|}\Bigr)\sigma^{2}={\omega}_{\mathrm{alt}}. 
+ (74) 
+ Substituting R j ¯ ℓ = 1 R_{\overline{j}}^{\ell}=1 yields the stated expression for ω alt {\omega}_{\mathrm{alt}} , and the claimed distribution follows from ‖ x i − μ ^ j ¯ ‖ 2 ∼ α alt ​ χ d 2 \|x_{i}-\widehat{\mu}_{\overline{j}}\|^{2}\sim\alpha_{\mathrm{alt}}\chi_{d}^{2} (Equation ( 11 )).
+∎ 
+ C.3 Proof of Theorem  3.4 
+ We restate Theorem  3.4 and provide a proof. 
+ See 3.4 
+ Proof. 
+ Substituting b 1 = α alt b_{1}=\alpha_{\mathrm{alt}} (Equation ( 11 )) and b 2 = α cur b_{2}={\alpha_{\mathrm{cur}}} (Equation ( 10 ))
+into Lemma  3.3 , would yield an expression that is somewhat more complicated and depends on additional parameters.
+We observe that the expression ρ = 1 − ( b 1 − b 2 b 1 + b 2 ) 2 \rho=1-\left(\frac{b_{1}-b_{2}}{b_{1}+b_{2}}\right)^{2} 
+ in Lemma  3.3 increases when b 1 b_{1} decreases and when b 2 b_{2} increases since 
+ ∂ b 1 { − ( b 1 − b 2 b 1 + b 2 ) 2 } = − 2 ​ b 1 − b 2 b 1 + b 2 ​ 2 ​ b 2 ( b 1 + b 2 ) 2 < 0 , \partial_{b_{1}}\left\{-\left(\frac{b_{1}-b_{2}}{b_{1}+b_{2}}\right)^{2}\right\}=-2\frac{b_{1}-b_{2}}{b_{1}+b_{2}}\frac{2b_{2}}{(b_{1}+b_{2})^{2}}<0, 
+ (75) 
+ as well as 
+ ∂ b 2 { − ( b 1 − b 2 b 1 + b 2 ) 2 } = 4 ​ ( b 1 − b 2 ) ​ b 1 ( b 1 + b 2 ) 3 > 0 . \partial_{b_{2}}\left\{-\left(\frac{b_{1}-b_{2}}{b_{1}+b_{2}}\right)^{2}\right\}=4\frac{(b_{1}-b_{2})b_{1}}{(b_{1}+b_{2})^{3}}>0. 
+ (76) 
+ Owing to the monotonicity properties of Equations ( 75 ) and ( 76 ), we can replace b 1 b_{1} and b 2 b_{2} by their “most favorable case” values ω alt ≤ α alt {\omega}_{\mathrm{alt}}\leq\alpha_{\mathrm{alt}} and ω cur ≥ α cur {\omega}_{\mathrm{cur}}\geq{\alpha_{\mathrm{cur}}} (Equations ( 73 ) and ( 63 ) in the auxiliary lemmas ), and obtain a bound that is looser than the one we would have obtained by substituting b 1 b_{1} and b 2 b_{2} .
+In particular, plugging-in b 1 = ω alt b_{1}={\omega}_{\mathrm{alt}} and b 2 = ω cur b_{2}={\omega}_{\mathrm{cur}} into ρ = 1 − ( b 1 − b 2 b 1 + b 2 ) 2 \rho=1-\left(\frac{b_{1}-b_{2}}{b_{1}+b_{2}}\right)^{2} gives 
+ ℙ ​ ( ‖ x i − μ ^ j ¯ ‖ 2 < ‖ x i − μ ^ j ‖ 2 ) ≤ ρ d / 4 , \mathbb{P}\big(\|x_{i}-\widehat{\mu}_{\overline{j}}\|^{2}<\|x_{i}-\widehat{\mu}_{j}\|^{2}\big)\leq\rho^{d/4},\\
+ (77) 
+ with 
+ ρ = 4 ​ σ 4 ​ ( 1 + | C j ¯ | − 1 ) ​ ( 1 − | C j | − 1 ) + 8 ​ τ 2 ​ σ 2 ​ ( | C j | − 1 ) 2 ​ ( 1 + | C j ¯ | − 1 ) ​ | C j | − 2 ( σ 2 ​ ( 1 + | C j ¯ | − 1 ) + σ 2 ​ ( 1 − | C j | − 1 ) + 2 ​ τ 2 ​ ( | C j | − 1 ) 2 ​ | C j | − 2 ) 2 . \displaystyle\rho=\frac{4\sigma^{4}(1+|C_{\overline{j}}|^{-1})(1-|C_{j}|^{-1})+8\tau^{2}\sigma^{2}(|C_{j}|-1)^{2}(1+|C_{\overline{j}}|^{-1})|C_{j}|^{-2}}{\Big(\sigma^{2}(1+|C_{\overline{j}}|^{-1})+\sigma^{2}(1-|C_{j}|^{-1})+2\tau^{2}(|C_{j}|-1)^{2}|C_{j}|^{-2}\Big)^{2}}. 
+ (78) 
+ which is exactly Equation ( 15 ). 
+ The requirement of Lemma  3.3 that b 1 > b 2 > 0 b_{1}>b_{2}>0 (with m = 0 m=0 ) is satisfied by the condition on the noise given in Equation ( 13 ), as the latter is crafted for that purpose. Concretely, Equation ( 13 ) corresponds to the condition that ω alt > ω cur {\omega}_{\mathrm{alt}}>{\omega}_{\mathrm{cur}} , and hence the requirement b 1 > b 2 > 0 b_{1}>b_{2}>0 in Lemma  3.3 holds.
+∎ 
+ C.4 Proofs of Theorem  3.6 
+ We now restate Theorem  3.6 and provide a proof. 
+ See 3.6 
+ Proof. 
+ This theorem aims to reproduce a version of Theorem  3.4 that applies uniformly to all q q -approximately balanced partitions. The idea is to derive the threshold noise in Equation ( 16 ) (with β = 1 \beta=1 ) which is larger than the threshold in Equation ( 13 ) in Theorem  3.4 for cluster sizes in q q -approximately balanced partitions, and similarly to derive the ρ q \rho_{q} in Equation ( 18 ) which is larger than ρ \rho in Equation ( 15 ) in Theorem  3.4 for cluster sizes in q q -approximately balanced partitions. To do this, we will partially repeat the proof of Theorem  3.4 from its components with small modifications. 
+ We recall from the proof of Theorem  3.4 that ρ \rho is obtained by substituting b 1 = ω alt b_{1}={\omega}_{\mathrm{alt}} (Equation ( 73 )) and b 2 = ω cur b_{2}={\omega}_{\mathrm{cur}} (Equation ( 63 )) into Lemma 3.3 , yielding Equation ( 78 ). We will repeat the derivation while generalizing it to q q -approximately balanced partitions. 
+ Substituting the maximum values of | C j ¯ | = n / 2 + q ​ n / 4 |C_{\overline{j}}|=n/2+q\sqrt{n/4} and | C j | = n / 2 + q ​ n / 4 |C_{j}|=n/2+q\sqrt{n/4} into b 1 = ω alt b_{1}={\omega}_{\mathrm{alt}} (Equation ( 73 )) and b 2 = ω cur b_{2}={\omega}_{\mathrm{cur}} (Equation ( 63 )) and then into
+Equation ( 12 ) of Lemma 3.3 
+yields Equation ( 18 ); it remains to show that ρ q \rho_{q} yields an upper bound on the value of ρ \rho .
+To establish this, we will show that the expression in Equation ( 15 ) is monotone both | C j | |C_{j}| and | C j ¯ | |C_{\overline{j}}| in the range
+ n 2 − q ​ n 4 < | C k | < n 2 + q ​ n 4 \frac{n}{2}-q\sqrt{\frac{n}{4}}\;<\;|C_{k}|\;<\;\frac{n}{2}+q\sqrt{\frac{n}{4}}\; , for k ∈ { 1 , 2 } k\in\{1,2\} , even without requiring n = | C j | + | C j ¯ | n=|C_{j}|+|C_{\overline{j}}| . This fact enables us to replace | C j ¯ | |C_{\overline{j}}| and | C j | |C_{j}| by upper bounds. 
+ We then need to show that the choice of the noise in Equation ( 16 ), which does not depend on any cluster size, is valid. In particular, as the noise plays a role in establishing the monotonicity of ρ \rho , it is important to show that substituting the maximum values of | C j ¯ | = n / 2 + q ​ n / 4 |C_{\overline{j}}|=n/2+q\sqrt{n/4} and | C j | = n / 2 + q ​ n / 4 |C_{j}|=n/2+q\sqrt{n/4} into b 1 = ω alt b_{1}={\omega}_{\mathrm{alt}} (Equation ( 73 )) and b 2 = ω cur b_{2}={\omega}_{\mathrm{cur}} (Equation ( 63 )) leaves the monotonicity statement unscathed. 
+ To establish this, we will show that the cluster size-dependent lower bound for σ \sigma in Equation ( 13 ) is monotone both in | C j | |C_{j}| and | C j ¯ | |C_{\overline{j}}| in the relevant domain. It can thus be maximized and compared with the value 
+ β ​ ( n ​ q + n − 2 ) 2 ​ n ​ q + n \beta\frac{\left(\sqrt{n}\,q+n-2\right)}{\sqrt{2}\sqrt{\sqrt{n}\,q+n}} 
+ (79) 
+ which we fixed in the statement of
+Theorem  3.6 . 
+ Monotonicity of ρ \rho .
+We will compute the derivative of ρ \rho with respect to | C j ¯ | |C_{\overline{j}}| and | C j | |C_{j}| . To simplify our approach, we rely on the chain rule, building up on the fact that ρ \rho comes from plugging in b 1 = ω alt b_{1}={\omega}_{\mathrm{alt}} (Equation ( 73 )) and b 2 = ω cur b_{2}={\omega}_{\mathrm{cur}} (Equation ( 63 )) into Lemma 3.3 . This enables us to keep shorter, more transparent expressions.
+Recall from the proof of Theorem  3.4 that, for i ∈ { 1 , 2 } i\in\{1,2\} , 
+ ∂ b i ρ ​ ( b 1 , b 2 ) = ∂ b i ( 1 − ( b 1 − b 2 ) 2 ( b 1 + b 2 ) 2 ) = 4 ​ ( b i ¯ − b i ) ​ b i ¯ ( b 1 + b 2 ) 3 , \partial_{b_{i}}\rho(b_{1},b_{2})=\partial_{b_{i}}\left(1-\frac{(b_{1}-b_{2})^{2}}{(b_{1}+b_{2})^{2}}\right)=\frac{4(b_{\bar{i}}-b_{i})b_{\bar{i}}}{(b_{1}+b_{2})^{3}}, 
+ (80) 
+ with i ¯ = 2 \bar{i}=2 if i = 1 i=1 and vice versa.
+Further, using the exact form of ω alt {\omega}_{\mathrm{alt}} and ω cur {\omega}_{\mathrm{cur}} , 
+ ∂ | C j ¯ | ω alt ​ ( | C j ¯ | ) = ∂ | C j ¯ | ( 1 + | C j ¯ | − 1 ) ​ σ 2 = − σ 2 | C j ¯ | − 2 \partial_{|C_{\bar{j}}|}{\omega}_{\mathrm{alt}}(|C_{\bar{j}}|)=\partial_{|C_{\bar{j}}|}\ (1+|C_{\bar{j}}|^{-1})\sigma^{2}=\tfrac{-\sigma^{2}}{|C_{\bar{j}}|^{-2}} 
+ (81) 
+ and 
+ ∂ | C j ¯ | ω cur ​ ( | C j ¯ | ) = ∂ | C j | { σ 2 ​ ( 1 − | C j | − 1 ) + 2 ​ τ 2 ​ ( | C j | − 1 ) 2 ​ | C j | − 2 } = | C j | − 2 ​ ( σ 2 + 4 ​ τ 2 − 4 ​ τ 2 ​ | C j | − 1 ) . \partial_{|C_{\bar{j}}|}{\omega}_{\mathrm{cur}}(|C_{\bar{j}}|)=\partial_{|C_{j}|}\ \left\{\sigma^{2}(1-|C_{j}|^{-1})+2\tau^{2}(|C_{j}|-1)^{2}|C_{j}|^{-2}\right\}=|C_{j}|^{-2}(\sigma^{2}+4\tau^{2}-4\tau^{2}|C_{j}|^{-1}). 
+ (82) 
+ These are all the parts needed for the chain rule as 
+ ∂ | C j ¯ | ρ = ∂ ω alt ρ ​ ( ω cur , ω alt ) ​ ∂ | C j ¯ | ω alt ​ ( | C j ¯ | ) . \partial_{|C_{\bar{j}}|}\rho\ =\ \partial_{{\omega}_{\mathrm{alt}}}\rho({\omega}_{\mathrm{cur}},{\omega}_{\mathrm{alt}})\ \partial_{|C_{\bar{j}}|}{\omega}_{\mathrm{alt}}(|C_{\bar{j}}|). 
+ (83) 
+ As ∂ | C j ¯ | ω alt ​ ( | C j ¯ | ) = − σ 2 ​ | C j ¯ | 2 \partial_{|C_{\bar{j}}|}{\omega}_{\mathrm{alt}}(|C_{\bar{j}}|)=-\sigma^{2}|C_{\bar{j}}|^{2} is negative, to prove the fact that ρ \rho increases as a function of | C j ¯ | |C_{\bar{j}}| , we need that ∂ ω alt ρ ​ ( ω cur , ω alt ) \partial_{{\omega}_{\mathrm{alt}}}\rho({\omega}_{\mathrm{cur}},{\omega}_{\mathrm{alt}}) is negative as well.
+From ( 80 ) this translates into the condition 
+ σ 2 ​ ( 1 − | C j | − 1 ) + 2 ​ τ 2 ​ ( | C j | − 1 ) 2 ​ | C j | − 2 < σ 2 ​ ( 1 + | C j ¯ | − 1 ) . \sigma^{2}(1-|C_{j}|^{-1})+2\tau^{2}(|C_{j}|-1)^{2}|C_{j}|^{-2}<\sigma^{2}(1+|C_{\overline{j}}|^{-1}). 
+ (84) 
+ A simple reorganization yields, 
+ 2 ​ τ 2 ​ ( | C j | − 1 ) 2 ​ | C j | − 2 | C j ¯ | − 1 + | C j | − 1 < σ 2 . \frac{2\tau^{2}(|C_{j}|-1)^{2}|C_{j}|^{-2}}{|C_{\overline{j}}|^{-1}+|C_{j}|^{-1}}<\sigma^{2}. 
+ (85) 
+ Note that this was the previously stated condition on the variance. However, in the context of the present theorem, we aim at having this bound hold for any q q -approximately balanced partition. Therefore, we want to find the worst case scenario in terms of | C j | |C_{j}| and | C j ¯ | |C_{\bar{j}}| and show that the choice of σ \sigma in the statement of the theorem is sufficient. 
+ Let us now prove the fact that ρ \rho increases as a function of | C j | |C_{j}| . The chain rule in that case is 
+ ∂ | C j | ρ = ∂ ω cur ρ ​ ( ω cur , ω alt ) ​ ∂ | C j | ω cur ​ ( | C j | ) . \partial_{|C_{j}|}\rho\ =\ \partial_{{\omega}_{\mathrm{cur}}}\rho({\omega}_{\mathrm{cur}},{\omega}_{\mathrm{alt}})\ \partial_{|C_{j}|}{\omega}_{\mathrm{cur}}(|C_{j}|). 
+ (86) 
+ We note that ∂ | C j | ω cur ​ ( | C j | ) = | C j | − 2 ​ ( σ 2 + 4 ​ τ 2 − 4 ​ τ 2 ​ | C j | − 1 ) \partial_{|C_{j}|}{\omega}_{\mathrm{cur}}(|C_{j}|)=|C_{j}|^{-2}(\sigma^{2}+4\tau^{2}-4\tau^{2}|C_{j}|^{-1}) is positive, as 1 − | C j | − 1 > 0 1-|C_{j}|^{-1}>0 . As the difference appearing in the numerator of Equation ( 80 ) for the case ∂ ω cur ρ ​ ( ω cur , ω alt ) \partial_{{\omega}_{\mathrm{cur}}}\rho({\omega}_{\mathrm{cur}},{\omega}_{\mathrm{alt}}) is the opposite of that of ∂ ω alt ρ ​ ( ω cur , ω alt ) \partial_{{\omega}_{\mathrm{alt}}}\rho({\omega}_{\mathrm{cur}},{\omega}_{\mathrm{alt}}) , one has ∂ ω cur ρ ​ ( ω cur , ω alt ) > 0 \partial_{{\omega}_{\mathrm{cur}}}\rho({\omega}_{\mathrm{cur}},{\omega}_{\mathrm{alt}})\ >0 
+thanks to the condition in Equation ( 85 ) again. This yields the sought monotonicity. 
+ Monotonicity of σ \sigma ’s lower bound .
+As it is clear from ( 85 ) that the lower bound on σ \sigma increases as a function of | C j ¯ | |C_{\bar{j}}| , we turn to the other argument. Compute 
+ ∂ | C j | ( | C j | − 1 ) 2 ​ | C j | − 2 | C j ¯ | − 1 + | C j | − 1 \displaystyle\partial_{|C_{j}|}\ \frac{(|C_{j}|-1)^{2}|C_{j}|^{-2}}{|C_{\overline{j}}|^{-1}+|C_{j}|^{-1}} 
+ = ( 2 ​ ( | C j | − 1 ) ​ | C j | − 2 − 2 ​ ( | C j | − 1 ) 2 ​ | C j | − 3 ) ​ ( | C j ¯ | − 1 + | C j | − 1 ) + ( | C j | − 1 ) 2 ​ | C j | − 4 ( | C j ¯ | − 1 + | C j | − 1 ) 2 \displaystyle=\frac{\big(2(|C_{j}|-1)|C_{j}|^{-2}-2(|C_{j}|-1)^{2}|C_{j}|^{-3}\big)\big(|C_{\overline{j}}|^{-1}+|C_{j}|^{-1}\big)+(|C_{j}|-1)^{2}|C_{j}|^{-4}}{(|C_{\overline{j}}|^{-1}+|C_{j}|^{-1})^{2}} 
+ and observe that 
+ ( 2 ​ ( | C j | − 1 ) ​ | C j | − 2 − 2 ​ ( | C j | − 1 ) 2 ​ | C j | − 3 ) ​ ( | C j ¯ | − 1 + | C j | − 1 ) + ( | C j | − 1 ) 2 ​ | C j | − 4 \displaystyle\big(2(|C_{j}|-1)|C_{j}|^{-2}-2(|C_{j}|-1)^{2}|C_{j}|^{-3}\big)\big(|C_{\overline{j}}|^{-1}+|C_{j}|^{-1}\big)+(|C_{j}|-1)^{2}|C_{j}|^{-4} 
+ = ( | C j | − 1 ) ​ | C j | − 2 ​ ( 2 ​ | C j ¯ | − 1 + 2 ​ | C j | − 1 − ( | C j | − 1 ) ​ | C j | − 1 ​ ( 2 ​ | C j ¯ | − 1 + 2 ​ | C j | − 1 − | C j | − 1 ) ) \displaystyle=(|C_{j}|-1)|C_{j}|^{-2}\Big(2|C_{\overline{j}}|^{-1}+2|C_{j}|^{-1}-(|C_{j}|-1)|C_{j}|^{-1}\big(2|C_{\overline{j}}|^{-1}+2|C_{j}|^{-1}-|C_{j}|^{-1}\big)\Big) 
+ = ( | C j | − 1 ) ​ | C j | − 2 ​ ( | C j | − 1 + ( | C j | − 1 ) ​ | C j | − 1 ​ ( 2 ​ | C j ¯ | − 1 + | C j | − 1 ) ) > 0 . \displaystyle=(|C_{j}|-1)|C_{j}|^{-2}\Big(|C_{j}|^{-1}+(|C_{j}|-1)|C_{j}|^{-1}\big(2|C_{\overline{j}}|^{-1}+|C_{j}|^{-1}\big)\Big)>0. 
+ We thus have shown that, under the assumption of approximately balanced partitions, recall Definition  2.5 , substituting the maximum values of | C j ¯ | = n / 2 + q ​ n / 4 |C_{\overline{j}}|=n/2+q\sqrt{n/4} and | C j | = n / 2 + q ​ n / 4 |C_{j}|=n/2+q\sqrt{n/4} into Equations ( 13 ) and ( 15 ) yield an upper bound and further yields the expressions in the current theorem. 
+ We note that slightly better expressions can be obtained by maximizing ρ \rho and σ \sigma within the range of | C j ¯ | |C_{\overline{j}}| and | C j | |C_{j}| , and not maximizing the values of | C j ¯ | |C_{\overline{j}}| and | C j | |C_{j}| separately.
+∎ 
+ Remark C.4 . 
+ We emphasize that our statements exclude exceptionally unbalanced partitions in a precise sense: we require each
+cluster to contain at least two samples. Therefore, the imbalance tolerance
+parameter q q could grow with n n . In that case, Fact  A.10 yields 
+ ℙ ​ ( | S − n / 2 | ≥ q ​ n / 2 ) ≤ 2 ​ exp ⁡ ( − q 2 2 ) \mathbb{P}(|S-n/2|\geq q\sqrt{n}/2)\leq 2\exp\left(-\frac{q^{2}}{2}\right) 
+ (87) 
+ would ensure that one covers (as n → ∞ n\to\infty ) a fraction of the partitions converging to 1. 
+ To ensure that we still do not take q q too large (to enforce the requirement that the partitions should contain at least 2 samples), taking q ≤ 0.6 ​ n q\leq 0.6\sqrt{n} would suffice (asymptotically as n → ∞ n\to\infty ). Indeed,
+the order of the number of partitions of size at most 2 is O ​ ( n 2 ) \mathrm{O}(n^{2}) ; their proportion is thus around O ​ ( n 2 ​ 2 − n ) \mathrm{O}(n^{2}2^{-n}) .
+One can then use an anti-concentration result like that of Mousavi ( 2010 ) claiming that 
+ ℙ ​ ( ( S n − n / 2 ) > t ) ≥ 1 4 ​ exp ⁡ ( − 2 ​ t 2 / n ) . \mathbb{P}\left((S_{n}-n/2)>t\right)\geq\frac{1}{4}\exp(-2t^{2}/n). 
+ (88) 
+ It remains to plug in our choice q ≤ 0.6 ​ n q\leq 0.6\sqrt{n} in the formula above to see that the problematic partitions are correctly avoided (asymptotically). Further remark that S n − n / 2 S_{n}-n/2 is symmetric around zero. 
+ C.5 Proof of Corollary  3.8 
+ We restate Corollary  3.8 and provide a proof. 
+ See 3.8 
+ Proof. 
+ First, we consider a single partition 𝒫 \mathcal{P} that satisfies the conditions of the corollary.
+By the union bound (Equation ( 38 )), we have 
+ ℙ ( ∃ i ∈ [ n ] : ∥ x i − μ ^ j ¯ ∥ 2 < ∥ x i − μ ^ j ∥ 2 | 𝒫 ) ≤ ∑ i = 1 n ℙ ( ∥ x i − μ ^ j ¯ ∥ 2 < ∥ x i − μ ^ j ∥ 2 | 𝒫 ) . \mathbb{P}\left(\exists i\in[n]:\big\|x_{i}-\widehat{\mu}_{\overline{j}}\big\|^{2}<\big\|x_{i}-\widehat{\mu}_{j}\big\|^{2}|\mathcal{P}\right)\leq\sum_{i=1}^{n}\mathbb{P}\left(\big\|x_{i}-\widehat{\mu}_{\overline{j}}\big\|^{2}<\big\|x_{i}-\widehat{\mu}_{j}\big\|^{2}|\mathcal{P}\right). 
+ (89) 
+ Substituting Equation ( 17 ), we obtain 
+ ℙ ( ∃ i ∈ [ n ] : ∥ x i − μ ^ j ¯ ∥ 2 < ∥ x i − μ ^ j ∥ 2 | 𝒫 ) ≤ n ρ q d / 4 . \mathbb{P}\left(\exists i\in[n]:\big\|x_{i}-\widehat{\mu}_{\overline{j}}\big\|^{2}<\big\|x_{i}-\widehat{\mu}_{j}\big\|^{2}\ \big|\mathcal{P}\right)\leq n\rho_{q}^{d/4}~. 
+ (90) 
+ Next, we consider all partitions that satisfy the conditions of the corollary.
+Using the union bound again, we have 
+ ℙ ( ∃ i ∈ [ n ] , 𝒫 : ∥ x i − μ ^ i ¯ ∥ 2 < ∥ x i − μ ^ j ∥ 2 ) ≤ ∑ 𝒫 ℙ ( ∃ i ∈ [ n ] : ∥ x i − μ ^ j ¯ ∥ 2 < ∥ x i − μ ^ j ∥ 2 | 𝒫 ) ≤ ∑ 𝒫 n ρ q d / 4 . \mathbb{P}\left(\exists i\in[n],\mathcal{P}:\big\|x_{i}-\widehat{\mu}_{\bar{i}}\big\|^{2}<\big\|x_{i}-\widehat{\mu}_{j}\big\|^{2}\right)\leq\sum_{\mathcal{P}}\mathbb{P}\left(\exists i\in[n]:\big\|x_{i}-\widehat{\mu}_{\overline{j}}\big\|^{2}<\big\|x_{i}-\widehat{\mu}_{j}\big\|^{2}\ \big|\mathcal{P}\right)\leq\sum_{\mathcal{P}}n\rho_{q}^{d/4}~. 
+ (91) 
+ Recalling Fact  A.9 , there are at most 2 n 2^{n} possible partitions of the samples and therefore at most 2 n 2^{n} partitions that satisfy the requirements of the theorem, which yields the desired result.
+∎ 
+ Appendix D Hartigan’s Algorithm Proofs 
+ This section contains the proofs of the theorems, lemmas, and corollaries presented in the main text related to Hartigan’s algorithm, along with some additional auxiliary results and remarks. 
+ D.1 Auxiliary Lemmas: The Distribution of Hartigan Weighted Distances 
+ Applying the Hartigan weighted distance in Equation ( 9 ) to the distances in Lemma  3.1 and Lemma  3.2 immediately yields the following lemmas. 
+ Corollary D.1 (Hartigan Weigted Distance to a Different Cluster) . 
+ In the setting of Lemma  3.2 ,
+consider a sample x i ∈ S ℓ ⋆ x_{i}\in S^{\star}_{\ell} from ground-truth class  ℓ \ell , and let C j ¯ C_{\overline{j}} be the cluster
+to which x i x_{i} is not currently assigned ( i ∉ C j ¯ i\notin C_{\overline{j}} ).
+Then, the Hartigan weighted distance defined in Equation ( 9 ) is distributed as 
+ Δ H 2 ​ ( x i , C j ¯ ) = ‖ x i − μ ^ j ¯ ‖ 2 1 + 1 / | C j ¯ | ∼ η C j ¯ ​ χ d 2 , \Delta^{2}_{H}(x_{i},C_{\overline{j}})=\frac{\|x_{i}-\hat{\mu}_{\overline{j}}\|^{2}}{1+1/|C_{\overline{j}}|}\sim\eta_{C_{\overline{j}}}\,\chi^{2}_{d}, 
+ (92) 
+ with the scale parameter is 
+ η C j ¯ = 2 ​ τ 2 ​ | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 + σ 2 . \eta_{C_{\overline{j}}}=2\tau^{2}\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}+\sigma^{2}. 
+ (93) 
+ The randomization here is over the noise and ground-truth class centers, as specified in Model  2.1 (a)–(b). 
+ Corollary D.2 (Hartigan Weigted Distance to the Current Cluster) . 
+ In the setting of Lemma  3.1 ,
+consider the weighted distance between the sample x i ∈ S ℓ ⋆ x_{i}~\in~S^{\star}_{\ell} 
+and the centroid of the cluster C j C_{j} to which it is currently assigned ( i ∈ C j i\in C_{j} ).
+Under the Hartigan weighted distance defined in Equation ( 9 ) is distributed as 
+ Δ H 2 ​ ( x i , C j ) = | C j | | C j | − 1 ​ ‖ x i − μ ^ j ‖ 2 ∼ η C j ​ χ d 2 , \Delta_{H}^{2}(x_{i},C_{j})=\frac{|C_{j}|}{|C_{j}|-1}\,\|x_{i}-\widehat{\mu}_{j}\|^{2}\sim\eta_{C_{j}}\,\chi^{2}_{d}, 
+ (94) 
+ with the scale parameter 
+ η C j = 2 ​ τ 2 ​ | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 + σ 2 . \eta_{C_{j}}=2\tau^{2}\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}+\sigma^{2}. 
+ (95) 
+ The randomization here is again over the noise and ground-truth class centers,
+as specified in Model  2.1 (a)–(b). 
+ Observation D.3 . 
+ Based on Corollary  D.2 and Corollary  D.1 , the expected values of the Hartigan weighted squared distances are 
+ 𝔼 ​ Δ H 2 ​ ( x i , C j ) = { d ​ ( 2 ​ τ 2 ​ | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 + σ 2 ) if  ​ i ∈ C j d ​ ( 2 ​ τ 2 ​ | C j | | C j | + 1 ​ ( 1 − R j ℓ ) 2 + σ 2 ) otherwise  . \mathbb{E}\Delta_{H}^{2}(x_{i},C_{j})=\begin{cases}d\left(2\tau^{2}\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}+\sigma^{2}\right)&\text{if }i\in C_{j}\\
+d\left(2\tau^{2}\frac{|C_{j}|}{|C_{j}|+1}(1-R^{\ell}_{j})^{2}+\sigma^{2}\right)&\text{otherwise }~.\end{cases} 
+ (96) 
+ Interestingly, the expected difference between the weighted squared distance to the current cluster and the weighted squared distance to another cluster does not depend on the noise level σ \sigma . Indeed, 
+ 𝔼 ​ ( Δ H 2 ​ ( x i , C j ) − Δ H 2 ​ ( x i , C j ¯ ) ) = 𝔼 ​ ( Δ H 2 ​ ( x i , C j ) ) − 𝔼 ​ ( Δ H 2 ​ ( x i , C j ¯ ) ) \displaystyle\mathbb{E}\left(\Delta_{H}^{2}(x_{i},C_{j})-\Delta_{H}^{2}(x_{i},C_{\overline{j}})\right)=\mathbb{E}\left(\Delta_{H}^{2}(x_{i},C_{j})\right)-\mathbb{E}\left(\Delta_{H}^{2}(x_{i},C_{\overline{j}})\right) 
+ (97) 
+ = 2 ​ τ 2 ​ d ​ ( | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 − | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 ) . \displaystyle=2\tau^{2}d\left(\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}-\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}\right)~. 
+ This property does not hold for the unweighted distances or other weights that might appear natural.
+Recalling that χ d 2 \chi^{2}_{d} becomes concentrated around the mean as d d grows, a closer look at Equation ( 97 ) suggests that a sample would tend to be reassigned by Hartigan’s algorithm from the current cluster to the other cluster if the other cluster has a higher ratio of samples from the sample’s ground-truth class. This observation is made more rigorous in the subsequent steps of the proof. 
+ D.2 Proof of Theorem  3.9 
+ We restate Theorem  3.9 and provide a proof. 
+ See 3.9 
+ Proof. 
+ By Corollary  D.2 and Corollary  D.1 , 
+ Δ H 2 ​ ( x i , C j ) ∼ b 1 ​ χ d 2 , Δ H 2 ​ ( x i , C j ¯ ) ∼ b 2 ​ χ d 2 , \Delta_{H}^{2}(x_{i},C_{j})\ \sim\ b_{1}\,\chi^{2}_{d},\qquad\Delta_{H}^{2}(x_{i},C_{\overline{j}})\ \sim\ b_{2}\,\chi^{2}_{d}, 
+ (98) 
+ with 
+ b 1 =  2 ​ τ 2 ​ | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 + σ 2 , b 2 =  2 ​ τ 2 ​ | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 + σ 2 , b_{1}\;=\;2\tau^{2}\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}+\sigma^{2},\qquad b_{2}\;=\;2\tau^{2}\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}+\sigma^{2}, 
+ (99) 
+ Since | C j | | C j | − 1 > 1 \frac{|C_{j}|}{|C_{j}|-1}>1 and | C j ¯ | | C j ¯ | + 1 < 1 \frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}<1 , and in light of the assumption in Equation ( 22 ), we can conclude that b 1 − b 2 > 0 b_{1}-b_{2}>0 .
+Indeed, 
+ b 1 − b 2 \displaystyle b_{1}-b_{2} 
+ = 2 ​ τ 2 ​ | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 − 2 ​ τ 2 ​ | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 \displaystyle=2\tau^{2}\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}-2\tau^{2}\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2} 
+ > 2 ​ τ 2 ​ [ ( 1 − R j ℓ ) 2 − ( 1 − R j ¯ ℓ ) 2 ] \displaystyle>2\tau^{2}\Big[(1-R^{\ell}_{j})^{2}-(1-R^{\ell}_{\overline{j}})^{2}\Big] 
+ = 2 ​ τ 2 ​ [ ( 2 − R j ℓ − R j ¯ ℓ ) ​ ( R j ¯ ℓ − R j ℓ ) ] ≥ 0 . \displaystyle=2\tau^{2}\Big[\big(2-R^{\ell}_{j}-R^{\ell}_{\overline{j}}\big)\big(R^{\ell}_{\overline{j}}-R^{\ell}_{j}\big)\Big]\geq 0. 
+ Therefore, the distributions satisfy the requirements of Lemma  3.3 .
+Subsituting ( 99 ) into Lemma  3.3 yields 
+ ℙ ​ ( Δ H 2 ​ ( x i , C j ) − Δ H 2 ​ ( x i , C j ¯ ) < 0 ) ≤ ρ d / 4 \mathbb{P}\left(\Delta_{H}^{2}(x_{i},C_{j})-\Delta_{H}^{2}(x_{i},C_{\overline{j}})<0\right)\leq\rho^{\,d/4} 
+ (100) 
+ where 
+ ρ = 1 − ( b 1 − b 2 b 1 + b 2 ) 2 = 1 − ( τ 2 ​ [ | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 − | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 ] τ 2 ​ [ | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 + | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 ] + σ 2 ) 2 \rho=1-\left(\frac{b_{1}-b_{2}}{b_{1}+b_{2}}\right)^{\!2}\ =1-\left(\frac{\tau^{2}\!\left[\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}-\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}\right]}{\tau^{2}[\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}+\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}]+\sigma^{2}}\right)^{2} 
+ (101) 
+ and ρ < 1 \rho<1 .
+∎ 
+ A direct consequence of Theorem  3.9 is the following corollary.
+See 3.10 
+ D.3 Proof of Corollary  3.11 
+ We restate Corollary  3.11 and provide a proof. 
+ See 3.11 
+ Proof. 
+ We recall the proportions notation from Definition 2.4 , 
+ R j ℓ = | S ℓ ⋆ ∩ C j | | C j | , R ℓ = | S ℓ ⋆ | n . R^{\ell}_{j}=\frac{|S_{\ell}^{\star}\cap C_{j}|}{|C_{j}|},\quad R^{\ell}=\frac{|S_{\ell}^{\star}|}{n}~. 
+ (102) 
+ Step 1: Choice of C j C_{j} and S ℓ ⋆ S_{\ell}^{\star} . 
+ Since 𝒫 \mathcal{P} is not equal to the ground-truth partition, at least one cluster is not pure. Hence, there exists j ∈ { 1 , 2 } j\in\{1,2\} such that 0 < R j 1 < 1 0<R_{j}^{1}<1 and 0 < R j 2 < 1 0<R_{j}^{2}<1 . Fix such an index j j .
+Moreover, because R j 1 + R j 2 = 1 R_{j}^{1}+R_{j}^{2}=1 and R 1 + R 2 = 1 R^{1}+R^{2}=1 , it cannot be that R j 1 > R 1 R_{j}^{1}>R^{1} and R j 2 > R 2 R_{j}^{2}>R^{2} simultaneously.
+Therefore, for this (mixed) cluster C j C_{j} there exists an index ℓ ∈ { 1 , 2 } \ell\in\{1,2\} such that 
+ R j ℓ ≤ R ℓ . R_{j}^{\ell}\leq R^{\ell}. 
+ (103) 
+ We henceforth fix such an ℓ \ell and take a sample i ∈ C j ∩ S ℓ ⋆ i\in C_{j}\cap S_{\ell}^{\star} accordingly, with C j ∩ S ℓ ⋆ ≠ ∅ C_{j}\cap S_{\ell}^{\star}\neq\emptyset (which holds since C j C_{j} contains points from both classes). 
+ Step 2: Expression of R j ¯ ℓ R_{\overline{j}}^{\ell} . 
+ For convenience, set n j := | C j | n_{j}:=|C_{j}| and n j ¯ := | C j ¯ | n_{\overline{j}}:=|C_{\overline{j}}| , so that n = n j + n j ¯ n=n_{j}+n_{\overline{j}} . 
+ By Definition  2.4 , we have | S ℓ ⋆ | = R ℓ ​ n |S_{\ell}^{\star}|=R^{\ell}n and | C j ∩ S ℓ ⋆ | = R j ℓ ​ n j |C_{j}\cap S_{\ell}^{\star}|=R_{j}^{\ell}n_{j} . Since 
+ | C j ¯ ∩ S ℓ ⋆ | = | S ℓ ⋆ | − | C j ∩ S ℓ ⋆ | = R ℓ ​ n − R j ℓ ​ n j , \displaystyle|C_{\overline{j}}\cap S_{\ell}^{\star}|=|S_{\ell}^{\star}|-|C_{j}\cap S_{\ell}^{\star}|=R^{\ell}n-R_{j}^{\ell}n_{j}, 
+ (104) 
+ it follows that 
+ R j ¯ ℓ = | C j ¯ ∩ S ℓ ⋆ | n j ¯ = R ℓ ​ n − R j ℓ ​ n j n − n j . R^{\ell}_{\overline{j}}=\frac{|C_{\overline{j}}\cap S_{\ell}^{\star}|}{n_{\overline{j}}}=\frac{R^{\ell}n-R_{j}^{\ell}n_{j}}{n-n_{j}}. 
+ (105) 
+ We note that by Equation ( 105 ), the choice of Equation ( 103 ) implies R j ¯ ℓ ≥ R ℓ R_{\overline{j}}^{\ell}\geq R^{\ell} (since n − n j > 0 n-n_{j}>0 ). This pair of inequalities, 
+ R j ℓ ≤ R ℓ ≤ R j ¯ ℓ , R_{j}^{\ell}\leq R^{\ell}\leq R_{\overline{j}}^{\ell}, 
+ (106) 
+ will be used below. 
+ Step 3: Derivation of ρ \rho . 
+ The sample i i satisfies the conditions of Theorem  3.9 and Corollary  3.10 , and in particular satisfies Equation ( 22 ) due to Equation ( 106 ). Therefore, the probability that the partition is a fixed point also satisfies Equation ( 25 ) with 
+ ρ \displaystyle\rho 
+ = 1 − ( τ 2 ​ ( | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 − | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 ) τ 2 ​ ( | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 + | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 ) + σ 2 ) 2 \displaystyle=1-\left(\frac{\tau^{2}\left(\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}-\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}\right)}{\tau^{2}\left(\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}+\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}\right)+\sigma^{2}}\right)^{2}~ 
+ (107) 
+ = 1 − ( τ 2 ​ ( n j n j − 1 ​ ( 1 − R j ℓ ) 2 − n j ¯ n j ¯ + 1 ​ ( 1 − R ℓ ​ n − R j ℓ ​ n j n − n j ) 2 ) τ 2 ​ ( n j n j − 1 ​ ( 1 − R j ℓ ) 2 + n j ¯ n j ¯ + 1 ​ ( 1 − R ℓ ​ n − R j ℓ ​ n j n − n j ) 2 ) + σ 2 ) 2 \displaystyle=1-\left(\frac{\tau^{2}\left(\frac{n_{j}}{n_{j}-1}(1-R^{\ell}_{j})^{2}-\frac{n_{\overline{j}}}{n_{\overline{j}}+1}(1-\frac{R^{\ell}n-R^{\ell}_{j}n_{j}}{\,n-n_{j}\,})^{2}\right)}{\tau^{2}\left(\frac{n_{j}}{n_{j}-1}(1-R^{\ell}_{j})^{2}+\frac{n_{\overline{j}}}{n_{\overline{j}}+1}(1-\frac{R^{\ell}n-R^{\ell}_{j}n_{j}}{n-n_{j}})^{2}\right)+\sigma^{2}}\right)^{2}~ 
+ = 1 − ( τ 2 ​ [ ( n j n j − 1 ) ​ ( 1 − R j ℓ ) 2 − n − n j n − n j + 1 ​ ( 1 − R ℓ ​ n − R j ℓ ​ n j n − n j ) 2 ] τ 2 ​ [ n j n j − 1 ​ ( 1 − R j ℓ ) 2 + n − n j n − n j + 1 ​ ( 1 − R ℓ ​ n − R j ℓ ​ n j n − n j ) 2 ] + σ 2 ) 2 . \displaystyle=1-\left(\frac{\tau^{2}\!\left[\Big(\tfrac{n_{j}}{n_{j}-1}\Big)(1-R^{\ell}_{j})^{2}-\tfrac{n-n_{j}}{n-n_{j}+1}\Big(1-\tfrac{R^{\ell}n-R^{\ell}_{j}n_{j}}{\,n-n_{j}\,}\Big)^{\!2}\right]}{\tau^{2}\!\left[\tfrac{n_{j}}{n_{j}-1}(1-R^{\ell}_{j})^{2}+\tfrac{n-n_{j}}{\,n-n_{j}+1\,}\Big(1-\tfrac{R^{\ell}n-R^{\ell}_{j}n_{j}}{\,n-n_{j}\,}\Big)^{\!2}\right]+\sigma^{2}}\right)^{2}. 
+ Step 4: Upper bound for ρ \rho . 
+ First, we observe that the denominator in Equation ( 107 ) satisfies 
+ τ 2 ​ ( | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 + | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 ) + σ 2 ≤ 3 ​ τ 2 + σ 2 . \tau^{2}\left(\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}+\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}\right)+\sigma^{2}\leq 3\tau^{2}+\sigma^{2}~. 
+ (108) 
+ Next, we consider the numerator in ( 107 ). 
+ Then, together with the fact that R j ℓ ≤ R ℓ ≤ R j ¯ ℓ R_{j}^{\ell}\leq R^{\ell}\leq R_{\overline{j}}^{\ell} in Equation ( 106 ), we obtain a lower bound for the numerator 
+ τ 2 ​ ( | C j | | C j | − 1 ​ ( 1 − R j ℓ ) 2 − | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R j ¯ ℓ ) 2 ) \displaystyle\tau^{2}\left(\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell}_{j})^{2}-\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell}_{\overline{j}})^{2}\right) 
+ ≥ τ 2 ​ ( | C j | | C j | − 1 ​ ( 1 − R ℓ ) 2 − | C j ¯ | | C j ¯ | + 1 ​ ( 1 − R ℓ ) 2 ) \displaystyle\geq\tau^{2}\left(\frac{|C_{j}|}{|C_{j}|-1}(1-R^{\ell})^{2}-\frac{|C_{\overline{j}}|}{|C_{\overline{j}}|+1}(1-R^{\ell})^{2}\right) 
+ (109) 
+ = τ 2 ​ ( n j n j − 1 ​ ( 1 − R ℓ ) 2 − n − n j n − n j + 1 ​ ( 1 − R ℓ ) 2 ) \displaystyle=\tau^{2}\left(\frac{n_{j}}{n_{j}-1}(1-R^{\ell})^{2}-\frac{n-n_{j}}{n-n_{j}+1}(1-R^{\ell})^{2}\right) 
+ = τ 2 ​ ( 1 − R ℓ ) 2 ​ n ( n j − 1 ) ​ ( n − n j + 1 ) \displaystyle=\tau^{2}(1-R^{\ell})^{2}\,\dfrac{n}{(n_{j}-1)(n-n_{j}+1)} 
+ ≥ τ 2 ​ ( 1 − R ℓ ) 2 ​ 4 ​ n n 2 . \displaystyle\geq\tau^{2}(1-R^{\ell})^{2}\,\frac{4n}{n^{2}}. 
+ To obtain the last inequality in the display above, we have used the bound 
+ ( n j − 1 ) ​ ( n − n j + 1 ) ≤ n 2 / 4 . (n_{j}-1)(n-n_{j}+1)\leq n^{2}/4. 
+ (110) 
+ Indeed, For any non-trivial partition 1 ≤ n j ≤ n − 1 1\leq n_{j}\leq n-1 , we set a := n j − 1 ∈ [ 0 , n − 2 ] a:=n_{j}-1\in[0,n-2] and note that ( n j − 1 ) ​ ( n − n j + 1 ) = a ​ ( n − a ) (n_{j}-1)(n-n_{j}+1)=a(n-a) .
+Since f ​ ( a ) := a ​ ( n − a ) f(a):=a(n-a) is concave, its maximum over [ 0 , n − 2 ] [0,n-2] is attained at a = n / 2 a=n/2 if n / 2 ≤ n − 2 n/2\leq n-2 or at the endpoint a = n − 2 a=n-2 . Owing to our assumption (recall the statement of the corollary) that n ≥ 4 n\geq 4 , the maximum is thus attained at n / 2 n/2 so that ( n j − 1 ) ​ ( n − n j + 1 ) ≤ n / 2 ​ ( n − n / 2 ) . (n_{j}-1)(n-n_{j}+1)\leq n/2\ (n-n/2). 
+ Step 5: Uniform upper bound of ρ \rho . 
+ The class ℓ \ell , as defined in this proof, may be different for different partitions. In order to obtain a bound that applies to all relevant partitions, we replace 1 − R ℓ 1-R^{\ell} with R ⋆ := min ⁡ ( R 1 , R 2 ) R^{\star}:=\min(R^{1},R^{2}) , which yields 
+ ρ ≤ 1 − ( 4 ​ τ 2 ​ ( R ⋆ ) 2 ​ n − 1 3 ​ τ 2 + σ 2 ) 2 = : ρ h . \rho\leq 1-\left(\frac{4\tau^{2}{(R^{\star})^{2}}n^{-1}}{3\tau^{2}+\sigma^{2}}\right)^{2}=:\rho_{h}. 
+ We recall that 0 < R ⋆ < 1 0<R^{\star}<1 for any non-trivial class assignment, and thus complete the proof.
+∎ 
+ D.4 Proof of Corollary  3.12 
+ We restate Corollary  3.12 and provide a proof. 
+ See 3.12 
+ Proof. 
+ We denote the set of all partitions that are not correct partitions and not empty by 𝒬 \mathcal{Q} . 
+ By the Union Bound in Equation ( 38 ), the probability that at least one of the partitions is not a fixed point is 
+ ℙ ​ ( ∃ non-fixed point in ​ 𝒬 ) \displaystyle\mathbb{P}\left(\exists\;\text{non-fixed point in}\;\mathcal{Q}\right) 
+ = ℙ ​ ( ∪ 𝒫 ∈ 𝒬 ( 𝒫 ​  is not a fixed point ) ) \displaystyle=\mathbb{P}\big(\cup_{\mathcal{P}\in\mathcal{Q}}\left(\mathcal{P}\text{ is not a fixed point}\right)\big) 
+ (111) 
+ ≤ ∑ 𝒫 ∈ 𝒬 ℙ ​ ( 𝒫 ​  is not a fixed point ) \displaystyle\leq\sum_{\mathcal{P}\in\mathcal{Q}}\mathbb{P}\left(\mathcal{P}\text{ is not a fixed point}\right) 
+ (112) 
+ The number of partitions that are not correct and not empty is smaller than the number of all possible partitions 2 n 2^{n} (ignoring symmetries), which completes the proof.
+∎ 
+ Appendix E Additional Implemention Details 
+ In this section, we provide additional details about the implementation and benchmarks.
+The code is written in Python using JAX (Bradbury et al. , 2018 ) for Lloyd’s k k -means, Numba (Lam et al. , 2015 ) for Hartigan’s k k -means, Python’s scikit-learn (Pedregosa et al. , 2011 ) for spectral clustering, and CVXPY (Diamond and Boyd, 2016 ) for the SDP relaxation.
+We run all our experiments on a Quadro RTX 400 GPU with 8GB of RAM. 
+ E.1 Clustering Algorithms 
+ Here, we provide additional details on the main benchmark algorithms we compared with Lloyd’s and Hartigan’s k k -means algorithms. 
+ “PCA + Lloyd”. 
+ A popular heuristic for k k -means in high-dimensions, where PCA is applied to the data as a preprocessing step before k k -means (Ding and He, 2004 ) . We note that when presenting a result involving the k k -means loss, we use the partition produced by the algorithm to calculate the loss for the original data, not the reduced-dimension data. 
+ SDP relaxation of the k k -means problem. 
+ We implemented the SDP proposed in (Mixon et al. , 2016 ) , which is one of a family of state-of-the-art SDPs. Formal optimality results have been obtained for some of the algorithms in this family (Peng and Wei, 2007 ) . We note that SDPs are notoriously difficult to scale. 
+ Spectral clustering. 
+ A popular clustering algorithm that makes use of the spectral decomposition of a similarity matrix of the data (Shi and Malik, 2000 ; Ng et al. , 2001 ) . We note that some spectral clustering methods do not aim to solve the k k -means minimization problem as formulated in Equation ( 5 ). Scaling spectral clustering is also challenging. In our experiments, we use the spectral clustering algorithm implemented in Python’s scikit-learn library (Pedregosa et al. , 2011 ) with default parameters, and use Lloyd’s k k -means for the clustering step. 
+ E.2 Olivetti Faces 
+ We use the Olivetti faces dataset (Samaria and Harter, 1994 ) , available in Python’s scikit-learn library (Pedregosa et al. , 2011 ) , and normalize each image to have unit Euclidean norm. 
+ E.3 20 newsgroups Datasets 
+ Here, we describe the preprocessing steps applied to the 20 Newsgroups dataset (Mitchell, 1997 ) to create the three datasets used for benchmarking clustering algorithms in Section  4 . First, we removed the headers, footers, and quotes from the 20 newsgroups data. Subsequently, we extracted the documents (i.e., samples) corresponding to specific categories for each dataset: 
+ • 
+ 20NG-A : “alt.atheism” and “comp.graphics”. 
+ • 
+ 20NG-B : “alt.atheism”, “comp.graphics”, “comp.windows.x”, “misc.forsale”, and “rec.autos”. 
+ • 
+ 20NG-C : “alt.atheism”, “comp.graphics”, “comp.windows.x”, “misc.forsale”, “rec.autos”, “rec.motorcycles”, “rec.sport.baseball”, “sci.crypt”, “sci.med”, and “sci.space”. 
+ Next, we tokenized each sample using standard TF-IDF with 5000 features, following the implementation in Python’s scikit-learn (Pedregosa et al. , 2011 ) . Finally, we randomly sampled n n samples with equal probability and without replacement for each dataset: 200 for 20NG-A, 500 for 20NG-B, and 1000 for 20NG-C. 
+ Appendix F Additional Numerical Results 
+ In this section, we present supplementary results to those described in Section  4 . We begin by introducing the k k -Means Win Rate, a metric for comparing partitions based on the k k -means loss (Equation ( 5 )).
+Next, we provide additional comparisons for the experiments performed in Section  4 .
+Subsequently, we evaluate Lloyd’s k k -means against a simple algorithm based on Principal Component Analysis. We then benchmark the computing time of Lloyd’s k k -means and Hartigan’s k k -means. Finally, we conduct numerical experiments for Theorems  3.4  and  3.9 . 
+ F.1 k k -Means Win Rate: Comparing partitions through the k k -Means loss 
+ In the following sections, we compare clustering partitions using an alternative metric to the Normalized Mutual Information, based on the k k -means loss (Equation ( 5 )), which we denote as the k k -Means Win Rate. Since the raw loss is difficult to interpret across different parameter settings (e.g., data dimension or noise variance), we defined a score that assesses whether each algorithm produces a partition better or worse than the ground-truth partition with respect to the k k -means loss. If the loss for the algorithm’s output partition is close to the ground-truth loss (up to a relative difference of 10 − 6 10^{-6} ), the score is zero; if the output is better than the ground truth (lower loss), the score is one; if the ground truth is better, the score is negative one. By running multiple experiments for each parameter setting, we average these scores across all generated instances to obtain an overall performance measure. 
+ F.2 Additional Results for Synthetic GMM Experiments 
+ In this section, we revisit the experiments conducted in Section 4.1 and present the results in terms of the metric based on the k k -Means Win Rate (see Section  F.1 ). We note that when dimensionality reduction is used (“PCA + k k -means”), we use the partition produced by the algorithm to calculate the loss for the original data, not the reduced-dimension data.
+Additionally, we present complementary results to Figure  1 , where we compare the performance of Lloyd’s and Hartigan’s k k -means in terms of the NMI for different initialization strategies. 
+ Figure  2 illustrates the average scores for each clustering algorithm, Lloyd’s and Harigan’s k k -means, and those described in Section  E , against the ground truth in terms of the k k -Means Win Rate. These results are consistent with the NMI scores shown in Figure  1 and demonstrate that, at high dimensions, Lloyd’s k k -means algorithm fails to minimize Equation ( 5 ), and converges to suboptimal fixed points. 
+ Figure  4 and Figure  3 compare the performance of Lloyd’s and Hartigan’s k k -means algorithm in terms of the k k -Means Win Rate and NMI, respectively, for each initialization strategy. We observe that Hartigan’s performance is relatively consistent across initialization methods, whereas Lloyd’s performance is significantly reduced with the “random partition” initialization. We attribute this discrepancy in Lloyd’s k k -means results to the fact that, when using random centers or k k -means++ for initialization, it is possible that the initial centers are associated with distinct ground-truth centers, with higher probability at lower values of K K . In that case, assigning samples to the nearest cluster in a single iteration of Lloyd’s algorithm can be effective.
+However, when K K is larger, it becomes less likely to obtain centers from distinct ground-truth clusters.
+When using a random balanced partition for initialization, there is a higher chance of the initial centers being a balanced mix of samples, which results in the initial partition being a fixed point of Lloyd’s k k -means, as stated in Theorem  3.6 . This is illustrated further in the next figure. 
+ Figure  5 shows how many iterations, on average, Lloyd’s k k -means takes to reach convergence for each value of d d and σ 2 \sigma^{2} . The figure shows that, at high dimensions, Lloyd’s k k -means converges in one iteration on average. This is consistent with our theory that argues that Lloyd terminates after the first iteration because the next iteration cannot update the partition.
+We observe that the phenomenon is even more pronounced when initialization is performed using random partitions. 
+ Figure 2 : Comparison of the k k -Means Win Rate (see Section  F.1 ) obtained with each algorithm for the synthetic GMM dataset for different values of K K . Each value corresponds to the average of 100 independent experiments, where, for each instance, we sample data from the Gaussian mixture model defined in Model  2.1 (generalized to K ≥ 2 K\geq 2 ) with τ 2 = 1 \tau^{2}=1 and 20 samples per class, and run each algorithm until convergence. 
+ Figure 3 : Normalized Mutual Information (NMI) between ground-truth clusters and the clusters obtained from Lloyd’s and Hartigan’s k k -means. An NMI value of 1 indicates perfect correlation, while a value of 0 signifies no mutual information between two assignments. Each value corresponds to the average of 100 independent experiments, where, for each instance, we sample 40 samples from the GMM defined in Model  2.1 (generalized to K ≥ 2 K\geq 2 ) with τ 2 = 1 \tau^{2}=1 and equally sized clusters. This Figure shows that Lloyd’s k k -means is more sensitive to the initial centers as the data dimension increases, whereas Hartigan’s k k -means is less sensitive. Details for each initialization strategy are available in Section  4 .
+ Figure 4 : k k -Means Win Rate (see Section  F.1 ) comparison of Lloyd’s and Hartigan’s k k -means for different initialization strategies and number of classes, K K . Each value corresponds to the average of 100 independent experiments where, for each instance, we sample data from the Gaussian mixture model defined in Model  2.1 (generalized to K ≥ 2 K\geq 2 ) with τ 2 = 1 \tau^{2}=1 and 20 samples per class, and run each algorithm until convergence. 
+ Figure 5 : Number of iterations performed by Lloyd’s k k -means for different initialization strategies and number of classes, K K . Each value corresponds to the average of 100 independent experiments, where, for each instance, we sample data from the Gaussian mixture model defined in Model  2.1 (generalized to K ≥ 2 K\geq 2 ) with τ 2 = 1 \tau^{2}=1 and 20 samples per class, and run Lloyd’s k k -means until convergence. We observe that, in the case of random partition initialization, we exclude the scenario in which the initialization itself might constitute a fixed point. Consequently, the number of iterations will be 1 even if the partition remains unchanged after the first iteration. 
+ Figure  6 compares the NMI obtained by Lloyd’s k k -means, Hartigan’s k k -means, SDP, and spectral clustering for the numerical experiments performed in Section  4 .
+In low-noise regimes, spectral clustering typically achieves slightly higher NMI than other methods, with the gap rarely exceeding 0.1 0.1 when compared to Hartigan’s k k -means.
+For K = 2 K=2 and K = 5 K=5 , spectral clustering also appears more robust at the highest noise levels; however, this advantage weakens as K K increases, and Hartigan’s method becomes competitive and superior in the case of K = 10 K=10 .
+We emphasize that spectral clustering is generally less scalable and, depending on the graph construction and normalization, need not optimize the same k k -means objective as Hartigan’s algorithm. 
+ Figure 6 : Comparison of Normalized Mutual Information (NMI) values between different clustering approaches. Each value represents the average of 100 independent experiments, where, for each experiment, data is sampled from the Gaussian Mixture Model defined in Section  2.1 with τ 2 = 1 \tau^{2}=1 and 20 samples per class. For each pair of clustering methods, we calculate the difference in NMI and average it across all experiments. The colorbars include arrows indicating which color represents better performance. The rows correspond to the methods in the colorbar that match the arrow pointing upwards, while the columns correspond to the arrow pointing downwards. 
+ F.3 Lloyd’s k k -Means Algorithm Fails on “Easy Problems” 
+ To illustrate that the clustering problem can become “easy” in certain regimes, we introduce a simplified clustering algorithm based on Principal Component Analysis (PCA), to which we refer as “PCA + Split”. This algorithm is specifically designed for the simple case of two clusters, which is the focus of this paper. In the “PCA + Split” algorithm, we compute the first principal component of the data and partition the samples based on the sign of their principal component coefficient. Figure 7 compares the partition obtained by Lloyd’s k k -means and “PCA + Split” and the ground-truth partition. In Figure  7  (A), the partitions are compared through the k k -Means Win Rate (see Section  F.1 ); while in Figure  7  (B), the partitions are compared through the Normalized Mutual Information (see Definition  A.13 ). 
+ Figure 7 : Comparison of the partitions obtained by Lloyd’s k k -means and “PCA + Split” and the ground-truth partition via (A) the k k -Means Win Rate (see Section  F.1 ) and (B) the Normalize Mutual Information (NMI, see Definition  A.13 ). Each value corresponds to the average of 100 100 independent experiments, where for each instance we sample data from the GMM defined in Model  2.1 with τ 2 = 1.0 \tau^{2}=1.0 and 20 20 samples per class. We sample the data such that the true clusters are balanced. Lloyd’s k k -means is initialized with k k -means++ and is run until convergence. 
+ F.4 Computational performance comparison of Lloyd’s and Hartigan’s k k -Means 
+ Although the timing analysis is beyond the primary scope of this paper, we present a limited set of comparisons to illustrate that Hartigan’s algorithm performs similarly to Lloyd’s algorithm in terms of execution time. We chose not to include spectral and SDP algorithms in this analysis, as they are often impractical for the scale of problems considered here.
+For this comparison, both algorithms were implemented in Numba  (Lam et al. , 2015 ) , with relatively standard improvements over the simplified pseudocode presented in Algorithm  1 and Algorithm  2 . All experiments were conducted in a single CPU thread, with no GPU acceleration.
+We evaluated the algorithms across different dimensions (d), sample sizes (n), and numbers of clusters (K). Data was sampled from the Gaussian Mixture Model (GMM) specified in Model 2.1 (generalized to K ≥ 2 K\geq 2 ) with τ 2 = 1 \tau^{2}=1 and σ 2 = 10 \sigma^{2}=10 . In this regime, Lloyd’s algorithm typically runs for a few iterations before terminating.
+For each experiment, a new dataset was generated, and each clustering algorithm was initialized with random samples as centers and executed once. The experiments were repeated 10 10 times for each combination of d d , n n , and K K values. Figure  8  (A) and Figure  8  (B) show the computation times for running each algorithm for a single iteration and until convergence, respectively. We observe that Lloyd’s and Hartigan’s algorithms exhibit comparable computational costs in this implementation, with Hartigan’s method demonstrating better performance at high values of n n due to faster convergence. It is important to note that these results may vary with different implementations, especially when utilizing parallel computing resources such as GPUs. 
+ Figure 8 : Computation Time for Lloyd’s and Hartigan’s k k -Means Algorithms . Each value represents the mean over 10 independent trials, where data is sampled from the Gaussian Mixture Model (GMM) described in Model  2.1 (generalized for K ≥ 2 K\geq 2 ) with τ 2 = 1 \tau^{2}=1 and σ 2 = 10 \sigma^{2}=10 . Panel (A) shows the average computation time for a single iteration of each algorithm, while Panel (B) depicts the average computation time required for each algorithm to reach convergence. The results indicate that Lloyd’s and Hartigan’s algorithms have comparable computational costs in this implementation, with Hartigan’s method occasionally converging faster and, consequently, achieving better performance. 
+ F.5 Divergent Behaviors of Fixed Points of the Algorithm 
+ In this section, we present results for numerical experiments demonstrating Theorems  3.4  and  3.9 . Each instance is an independent experiment where the data (centroids and samples) are sampled from the GMM defined in Model  2.1 , with n = 40 n=40 and τ 2 = 1 \tau^{2}=1 .
+To substitute concrete values into the expression in Theorems  3.4  and  3.9 and conform to their assumptions, we consider the case when both the ground-truth clusters and the current clusters are balanced ( R ℓ = R ℓ ¯ = 0.5 R^{\ell}=R^{\bar{\ell}}=0.5 and | C 1 | = | C 2 | |C_{1}|=|C_{2}| ), but the current clusters are defined such that R j ℓ = 0.25 R_{j}^{\ell}=0.25 and R j ¯ ℓ = 0.75 R_{\overline{j}}^{\ell}=0.75 . That is, we define the current clusters such that switching the sample from C j C_{j} to C j ¯ C_{\overline{j}} would improve the k k -means loss (Equation ( 5 )). In each instance, we examine whether Lloyd’s k k -means or Hartigan’s k k -means would move sample i i to the other cluster. 
+ We repeat the experiment 10 4 10^{4} times for each of several values of σ 2 \sigma^{2} and d d , and plot in Figure  9 the ratio of instances where the sample i i remains in its current cluster under the criteria of each clustering algorithm. The error interval, which is difficult to see, is Wilson’s interval (See Definition A.12 ). The values of σ 2 \sigma^{2} are defined such that σ 2 = β ​ σ 0 2 \sigma^{2}=\beta\ \sigma^{2}_{0} , where σ 0 2 \sigma^{2}_{0} is the value required for the assumptions of Theorem  3.4 to hold (Equation ( 13 )). 
+ Figure 9 : Numerical experiments for Theorems  3.4  and  3.9 . For each experiment, data (centers and samples) are sampled from Model  2.1 for the special case where the ground-truth partition is balanced, n = 40 n=40 and τ 2 = 1 \tau^{2}=1 . Additionally, we fix the “current clusters” such that, given an arbitrary sample i i , the purity coefficients are R j ℓ = 0.25 R_{j}^{\ell}=0.25 and R j ¯ ℓ = 0.75 R_{\overline{j}}^{\ell}=0.75 ; where the sample has true assignment i ∈ S ℓ ⋆ i\in S_{\ell}^{\star} and current assignment i ∈ C j i\in C_{j} . In the plots, we show the ratio of instances in which sample i i remains in cluster C j C_{j} after a step of Lloyd’s k k -means (blue, circles) or Hartigan’s k k -means (orange, crosses). The theoretical bounds for this ratio corresponding to each algorithm are plotted as solid lines. The conditions for Theorem  3.4 are satisfied by σ 2 > 18.05 \sigma^{2}>18.05 . We observe that as the dimension increases, Lloyd’s algorithm rarely moves the sample to the other cluster, in sharp contrast with Hartigan’s algorithm. 
+ ◄ 
+ Feeling lucky? 
+ Conversion report 
+ Report an issue 
+ View original on arXiv ► 
+ Copyright 
+ Privacy Policy 
+ Generated on Thu Mar 5 15:22:25 2026 by L a T e XML 
