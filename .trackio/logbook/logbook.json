@@ -1,28 +1,32 @@
 {
   "schema_version": 1,
-  "title": "icml26-repro-4CwO8At8Hw-kmeans-hartigan",
+  "title": "ICML 2026 — k-Means Failure and Hartigan's Algorithm",
   "emoji": "🎯",
   "space_id": null,
-  "paper": null,
-  "tags": [],
-  "updated_at": "2026-07-22T16:29:27+00:00",
+  "paper": {
+    "title": "The Catastrophic Failure of the k-Means Algorithm in High Dimensions, and How Hartigan's Algorithm Avoids It",
+    "arxiv": "2602.09936",
+    "openreview": "4CwO8At8Hw"
+  },
+  "tags": ["icml2026", "k-means", "hartigan", "finite-proxy", "inconclusive"],
+  "updated_at": "2026-08-13T00:00:00+00:00",
   "root": {
     "slug": "index",
-    "title": "icml26-repro-4CwO8At8Hw-kmeans-hartigan",
+    "title": "k-Means Failure and Hartigan's Algorithm",
     "file": "pages/index.md",
     "children": [
-      {
-        "slug": "overview",
-        "title": "overview",
-        "file": "pages/overview/page.md",
-        "children": []
-      },
-      {
-        "slug": "verify",
-        "title": "verify",
-        "file": "pages/verify/page.md",
-        "children": []
-      }
+      {"slug":"overview","title":"Overview and scope","file":"pages/overview/page.md","children":[]},
+      {"slug":"claims","title":"Claim ledger","file":"pages/claims/page.md","children":[]},
+      {"slug":"evidence","title":"Evidence summary","file":"pages/evidence/page.md","children":[]},
+      {"slug":"claim-1-lloyd-fixed-point","title":"Claim 1 — Lloyd fixed points","file":"pages/claim-1-lloyd-fixed-point/page.md","children":[]},
+      {"slug":"claim-2-hartigan-recovery","title":"Claim 2 — Hartigan recovery","file":"pages/claim-2-hartigan-recovery/page.md","children":[]},
+      {"slug":"claim-3-lloyd-decay","title":"Claim 3 — Lloyd decay","file":"pages/claim-3-lloyd-decay/page.md","children":[]},
+      {"slug":"claim-4-hartigan-decay","title":"Claim 4 — Hartigan decay","file":"pages/claim-4-hartigan-decay/page.md","children":[]},
+      {"slug":"claim-5-single-sample","title":"Claim 5 — Single-sample persistence","file":"pages/claim-5-single-sample/page.md","children":[]},
+      {"slug":"claim-6-dimension-contrast","title":"Claim 6 — Dimension contrast","file":"pages/claim-6-dimension-contrast/page.md","children":[]},
+      {"slug":"methods","title":"Methods","file":"pages/methods/page.md","children":[]},
+      {"slug":"verification-run","title":"Verification run","file":"pages/verification-run/page.md","children":[]},
+      {"slug":"conclusion","title":"Conclusion","file":"pages/conclusion/page.md","children":[]}
     ]
   },
   "agent_view_tokens": 340,

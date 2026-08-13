@@ -1,4 +1,4 @@
-"""Clean-room Lloyd vs Hartigan k-means (arXiv 2602.09936, OpenReview 4CwO8At8Hw).
+"""Clean-room Lloyd versus Hartigan k-means finite-proxy primitives.
 
 Two-cluster Gaussian mixture model in R^d: means mu_1*, mu_2* ~ N(0, I_d), isotropic noise
 sigma^2 I_d, n samples.  In the high-noise regime sigma^2 > n:
@@ -15,6 +15,9 @@ sigma^2 I_d, n samples.  In the high-noise regime sigma^2 > n:
 Decay rates (Cor 3.8 / 3.12):
   P(not a Lloyd fixed point)  ~  (1 - 1/n^2)^{d/4}
   P(Hartigan incorrect fixed) ~  (1 - 1/(4 sigma^4))^{d/4}
+
+The functions implement the model and algorithms used by the finite audit;
+they do not establish the paper's theorem statements.
 """
 from __future__ import annotations
 import numpy as np
@@ -83,6 +86,8 @@ def hartigan_step(X, labels, K, rng):
         best = labels[i]; best_obj = cur_obj
         for k in range(K):
             if k == labels[i]:
+                continue
+            if np.sum(labels == labels[i]) <= 1:
                 continue
             cand = labels.copy(); cand[i] = k
             obj = kmeans_objective(X, cand, K)

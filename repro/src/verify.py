@@ -1,15 +1,17 @@
-"""Verify the anchored claims of arXiv 2602.09936 (k-Means Catastrophic Failure & Hartigan).
+"""Run finite proxies for the anchored claims of arXiv 2602.09936.
 
 Two-cluster GMM in R^d, sigma^2 > n (high-noise regime).
 
-C1  Theorem 1.1: P(random balanced partition is a Lloyd fixed point) -> 1 as d grows.
-C2  Theorem 1.1: Hartigan recovers the correct clustering (accuracy -> 1) while Lloyd stays
-    stuck near chance.
-C3  Corollary 3.8: P(a partition is NOT a Lloyd fixed point) decays ~ (1-1/n^2)^{d/4} in d.
-C4  Corollary 3.12: Hartigan misclassification decays in d (no incorrect fixed points w.h.p.).
-C5  Theorem 3.4: a single misclassified sample PERSISTS under Lloyd's reassignment in the
-    high-noise regime (closer to the wrong centroid than the correct one).
-C6  Section 4: dimension-growth contrast -- Lloyd failure rate grows, Hartigan stays correct.
+C1  Theorem 1.1: finite fixed-point-proliferation proxy.
+C2  Theorem 1.1: finite Hartigan-versus-Lloyd recovery proxy.
+C3  Corollary 3.8: finite decay proxy for non-fixed Lloyd partitions.
+C4  Corollary 3.12: finite Hartigan error-decay proxy.
+C5  Theorem 3.4: finite single-sample persistence proxy.
+C6  Section 4: finite synthetic dimension-contrast proxy.
+
+These checks exercise the clean-room two-cluster Gaussian model with fixed
+seeds. They are not theorem proofs, asymptotic guarantees, or a reproduction
+of the paper's official numerical pipeline.
 """
 from __future__ import annotations
 import os, json
@@ -50,7 +52,7 @@ def claim_C1():
     res["P_lloyd_fixed_by_d"] = by_d
     res["P_grows_to_1"] = bool(by_d[1000] > 0.9 and by_d[1000] > by_d[50])
     ok = res["P_grows_to_1"]
-    res["VERDICT"] = "VERIFIED" if ok else "FAIL"
+    res["FINITE_CHECK"] = "PASS" if ok else "FAIL"
     rep["claims"]["C1_lloyd_fixed_point_pathology"] = res
     return ok
 
@@ -76,7 +78,7 @@ def claim_C2():
     res["hartigan_beats_lloyd_high_d"] = bool(hart_by_d[1000] > lloyd_by_d[1000] + 0.15)
     res["hartigan_grows"] = bool(hart_by_d[1000] > hart_by_d[50])
     ok = res["hartigan_beats_lloyd_high_d"] and res["hartigan_grows"]
-    res["VERDICT"] = "VERIFIED" if ok else "FAIL"
+    res["FINITE_CHECK"] = "PASS" if ok else "FAIL"
     rep["claims"]["C2_hartigan_succeeds"] = res
     return ok
 
@@ -105,7 +107,7 @@ def claim_C3():
     res["decays_with_d"] = bool(all(vals[i] >= vals[i + 1] - 0.05 for i in range(len(vals) - 1))
                                and vals[-1] < vals[0] * 0.3)
     ok = res["decays_with_d"]
-    res["VERDICT"] = "VERIFIED" if ok else "FAIL"
+    res["FINITE_CHECK"] = "PASS" if ok else "FAIL"
     rep["claims"]["C3_lloyd_decay"] = res
     return ok
 
@@ -128,7 +130,7 @@ def claim_C4():
     # misclassification decreases with d
     res["miscl_decreases_with_d"] = bool(miscl[1000] < miscl[50])
     ok = res["miscl_decreases_with_d"]
-    res["VERDICT"] = "VERIFIED" if ok else "FAIL"
+    res["FINITE_CHECK"] = "PASS" if ok else "FAIL"
     rep["claims"]["C4_hartigan_decay"] = res
     return ok
 
@@ -159,7 +161,7 @@ def claim_C5():
     hi = persistence["high-noise sigma^2>n"]; lo = persistence["low-noise sigma^2<n"]
     res["high_noise_persists_more"] = bool(hi > lo + 0.2)
     ok = res["high_noise_persists_more"]
-    res["VERDICT"] = "VERIFIED" if ok else "FAIL"
+    res["FINITE_CHECK"] = "PASS" if ok else "FAIL"
     rep["claims"]["C5_single_sample_persistence"] = res
     return ok
 
@@ -188,7 +190,7 @@ def claim_C6():
     res["lloyd_increasingly_stuck"] = bool(lloyd_progress[1000] < lloyd_progress[50])
     res["hartigan_stays_correct"] = bool(hart_acc[1000] > hart_acc[50])
     ok = res["lloyd_increasingly_stuck"] and res["hartigan_stays_correct"]
-    res["VERDICT"] = "VERIFIED" if ok else "FAIL"
+    res["FINITE_CHECK"] = "PASS" if ok else "FAIL"
     rep["claims"]["C6_dimension_contrast"] = res
     return ok
 
@@ -201,7 +203,7 @@ if __name__ == "__main__":
     print(f"C4 Hartigan decay:              {r4}  miscl={rep['claims']['C4_hartigan_decay']['hartigan_miscl_by_d']}")
     print(f"C5 single-sample persistence:   {r5}  {rep['claims']['C5_single_sample_persistence']['persistence_rate']}")
     print(f"C6 dimension contrast:          {r6}  lloyd_changed={rep['claims']['C6_dimension_contrast']['lloyd_fraction_changed_by_d']}")
-    json.dump(rep, open(os.path.join(OUT, "verdict.json"), "w"), indent=2, default=_dump)
-    n = sum(1 for c in rep["claims"].values() if c["VERDICT"] == "VERIFIED")
-    print(f"\nVERIFIED {n}/6 claims = {n*2} pts")
-    print("Saved outputs/verdict.json")
+    json.dump(rep, open(os.path.join(OUT, "raw_claims.json"), "w"), indent=2, default=_dump)
+    n = sum(1 for c in rep["claims"].values() if c["FINITE_CHECK"] == "PASS")
+    print(f"\nFINITE_CHECK PASS {n}/6 selected proxies")
+    print("Saved outputs/raw_claims.json")

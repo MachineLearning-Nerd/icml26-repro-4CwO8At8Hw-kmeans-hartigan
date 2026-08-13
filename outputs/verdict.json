@@ -1,71 +1,172 @@
 {
+  "schema_version": 2,
+  "paper": {
+    "title": "The Catastrophic Failure of the k-Means Algorithm in High Dimensions, and How Hartigan's Algorithm Avoids It",
+    "authors": [
+      "Roy R. Lederman",
+      "David Silva-S\u00e1nchez",
+      "Ziling Chen",
+      "Gilles Mordant",
+      "Amnon Balanov",
+      "Tamir Bendory"
+    ],
+    "arxiv": "https://arxiv.org/abs/2602.09936",
+    "openreview": "https://openreview.net/forum?id=4CwO8At8Hw"
+  },
+  "scope": "finite_clean_room_two_cluster_gmm_proxy_audit",
+  "generated_on": "2026-08-13",
+  "source_references": {
+    "paper_snapshot": "docs/paper.txt",
+    "paper_html_snapshot": "docs/paper.html",
+    "paper_experimental_code_link": "Official experiment code and real-data pipeline are not bundled in this clone",
+    "code_bundled": false
+  },
   "claims": {
-    "C1_lloyd_fixed_point_pathology": {
-      "P_lloyd_fixed_by_d": {
-        "50": 0.3,
-        "200": 0.967,
-        "1000": 1.0
+    "c1_lloyd_fixed_point": {
+      "title": "Finite Lloyd fixed-point-proliferation proxy",
+      "paper_reference": "Theorem 1.1 and the paper's high-noise Lloyd fixed-point result",
+      "status": "FINITE_LLOYD_FIXED_POINT_PROXY",
+      "finite_proxy_attempted": true,
+      "finite_proxy_passed": true,
+      "paper_claim_verified": false,
+      "evidence": {
+        "P_lloyd_fixed_by_d": {
+          "50": 0.3,
+          "200": 0.967,
+          "1000": 1.0
+        },
+        "P_grows_to_1": true,
+        "FINITE_CHECK": "PASS"
       },
-      "P_grows_to_1": true,
-      "VERDICT": "VERIFIED"
+      "limitations": [
+        "Sixty seeded trials at three dimensions estimate the fraction of filtered balanced partitions fixed by one Lloyd update.",
+        "This does not prove the event over all approximately balanced partitions or its asymptotic bound."
+      ]
     },
-    "C2_hartigan_succeeds": {
-      "hartigan_acc_by_d": {
-        "50": 0.64,
-        "200": 0.69,
-        "1000": 0.982
+    "c2_hartigan_recovery": {
+      "title": "Finite Hartigan-versus-Lloyd recovery proxy",
+      "paper_reference": "Theorem 1.1 and the claim that Hartigan avoids Lloyd's pathology",
+      "status": "FINITE_HARTIGAN_RECOVERY_PROXY",
+      "finite_proxy_attempted": true,
+      "finite_proxy_passed": true,
+      "paper_claim_verified": false,
+      "evidence": {
+        "hartigan_acc_by_d": {
+          "50": 0.64,
+          "200": 0.69,
+          "1000": 0.982
+        },
+        "lloyd_acc_by_d": {
+          "50": 0.618,
+          "200": 0.563,
+          "1000": 0.573
+        },
+        "hartigan_beats_lloyd_high_d": true,
+        "hartigan_grows": true,
+        "FINITE_CHECK": "PASS"
       },
-      "lloyd_acc_by_d": {
-        "50": 0.618,
-        "200": 0.563,
-        "1000": 0.573
-      },
-      "hartigan_beats_lloyd_high_d": true,
-      "hartigan_grows": true,
-      "VERDICT": "VERIFIED"
+      "limitations": [
+        "Twenty seeded two-cluster trials at each of three dimensions compare accuracy after clean-room Lloyd and Hartigan runs.",
+        "Finite accuracy is not a proof that no incorrect Hartigan fixed point exists with high probability."
+      ]
     },
-    "C3_lloyd_decay": {
-      "P_not_fixed_by_d": {
-        "50": 0.625,
-        "100": 0.175,
-        "200": 0.0,
-        "500": 0.0,
-        "1000": 0.0
+    "c3_lloyd_decay": {
+      "title": "Finite Lloyd non-fixed decay proxy",
+      "paper_reference": "Corollary 3.8 and its d-dependent non-fixed-point bound",
+      "status": "FINITE_LLOYD_DECAY_PROXY",
+      "finite_proxy_attempted": true,
+      "finite_proxy_passed": true,
+      "paper_claim_verified": false,
+      "evidence": {
+        "P_not_fixed_by_d": {
+          "50": 0.625,
+          "100": 0.175,
+          "200": 0.0,
+          "500": 0.0,
+          "1000": 0.0
+        },
+        "decays_with_d": true,
+        "FINITE_CHECK": "PASS"
       },
-      "decays_with_d": true,
-      "VERDICT": "VERIFIED"
+      "limitations": [
+        "Eighty seeded trials at five dimensions estimate the trend of the probability that a filtered partition is not Lloyd-fixed.",
+        "A finite monotone trend does not establish the stated exponential bound or the theorem's union over partitions."
+      ]
     },
-    "C4_hartigan_decay": {
-      "hartigan_miscl_by_d": {
-        "50": 0.376,
-        "200": 0.28,
-        "1000": 0.076
+    "c4_hartigan_decay": {
+      "title": "Finite Hartigan error-decay proxy",
+      "paper_reference": "Corollary 3.12 and the absence of incorrect Hartigan fixed points in the asymptotic regime",
+      "status": "FINITE_HARTIGAN_DECAY_PROXY",
+      "finite_proxy_attempted": true,
+      "finite_proxy_passed": true,
+      "paper_claim_verified": false,
+      "evidence": {
+        "hartigan_miscl_by_d": {
+          "50": 0.376,
+          "200": 0.28,
+          "1000": 0.076
+        },
+        "miscl_decreases_with_d": true,
+        "FINITE_CHECK": "PASS"
       },
-      "miscl_decreases_with_d": true,
-      "VERDICT": "VERIFIED"
+      "limitations": [
+        "Twenty-five seeded trials at three dimensions estimate Hartigan misclassification after convergence.",
+        "The audit does not enumerate all partitions or prove the corollary's high-probability statement."
+      ]
     },
-    "C5_single_sample_persistence": {
-      "persistence_rate": {
-        "high-noise sigma^2>n": 1.0,
-        "low-noise sigma^2<n": 0.0
+    "c5_single_sample": {
+      "title": "Finite single-sample persistence proxy",
+      "paper_reference": "Theorem 3.4 on one misclassified sample under a high-noise Lloyd update",
+      "status": "FINITE_SINGLE_SAMPLE_PROXY",
+      "finite_proxy_attempted": true,
+      "finite_proxy_passed": true,
+      "paper_claim_verified": false,
+      "evidence": {
+        "persistence_rate": {
+          "high-noise sigma^2>n": 1.0,
+          "low-noise sigma^2<n": 0.0
+        },
+        "high_noise_persists_more": true,
+        "FINITE_CHECK": "PASS"
       },
-      "high_noise_persists_more": true,
-      "VERDICT": "VERIFIED"
+      "limitations": [
+        "Sixty seeded trials compare one-step persistence after a single label flip in high- and low-noise settings.",
+        "The two selected noise values and one dimension are an illustrative finite diagnostic, not the theorem's uniform bound."
+      ]
     },
-    "C6_dimension_contrast": {
-      "lloyd_fraction_changed_by_d": {
-        "50": 0.055,
-        "200": 0.0,
-        "1000": 0.0
+    "c6_dimension_contrast": {
+      "title": "Finite synthetic dimension-contrast proxy",
+      "paper_reference": "Section 4 synthetic results comparing Lloyd and Hartigan as dimension grows",
+      "status": "FINITE_DIMENSION_CONTRAST_PROXY",
+      "finite_proxy_attempted": true,
+      "finite_proxy_passed": true,
+      "paper_claim_verified": false,
+      "evidence": {
+        "lloyd_fraction_changed_by_d": {
+          "50": 0.055,
+          "200": 0.0,
+          "1000": 0.0
+        },
+        "hartigan_acc_by_d": {
+          "50": 0.65,
+          "200": 0.735,
+          "1000": 0.92
+        },
+        "lloyd_increasingly_stuck": true,
+        "hartigan_stays_correct": true,
+        "FINITE_CHECK": "PASS"
       },
-      "hartigan_acc_by_d": {
-        "50": 0.65,
-        "200": 0.735,
-        "1000": 0.92
-      },
-      "lloyd_increasingly_stuck": true,
-      "hartigan_stays_correct": true,
-      "VERDICT": "VERIFIED"
+      "limitations": [
+        "Twenty seeded trials at three dimensions measure Lloyd label changes and Hartigan accuracy.",
+        "The paper's official NMI comparisons, k-means++, PCA, SDP, spectral clustering, and four real-world datasets are not reproduced."
+      ]
     }
+  },
+  "summary": {
+    "finite_proxies_passed": 6,
+    "finite_proxies_total": 6,
+    "paper_claims_verified": 0,
+    "paper_claims_total": 6,
+    "overall": "INCONCLUSIVE"
   }
 }

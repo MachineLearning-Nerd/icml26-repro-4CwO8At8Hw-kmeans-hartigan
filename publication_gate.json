@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "paper": {
+    "title": "The Catastrophic Failure of the k-Means Algorithm in High Dimensions, and How Hartigan's Algorithm Avoids It",
+    "authors": [
+      "Roy R. Lederman",
+      "David Silva-S\u00e1nchez",
+      "Ziling Chen",
+      "Gilles Mordant",
+      "Amnon Balanov",
+      "Tamir Bendory"
+    ],
+    "arxiv": "https://arxiv.org/abs/2602.09936",
+    "openreview": "https://openreview.net/forum?id=4CwO8At8Hw"
+  },
+  "gate_date": "2026-08-13",
+  "tests_passed": true,
+  "publication_gate_passed": true,
+  "full_paper_reproduction": false,
+  "finite_proxies_passed": 6,
+  "finite_proxies_total": 6,
+  "paper_claims_verified": 0,
+  "paper_claims_total": 6,
+  "overall": "INCONCLUSIVE",
+  "errors": [],
+  "notes": [
+    "PASS means the selected finite proxies passed and the evidence package is internally consistent.",
+    "PASS does not mean the paper's theorem statements, official experiments, or real-world datasets have been reproduced."
+  ]
+}

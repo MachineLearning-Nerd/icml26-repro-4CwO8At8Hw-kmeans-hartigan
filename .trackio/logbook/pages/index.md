@@ -1,8 +1,14 @@
-# icml26-repro-4CwO8At8Hw-kmeans-hartigan
+# ICML 2026 — k-Means Failure and Hartigan's Algorithm
+
+Independent finite-proxy audit: **6/6 selected proxies pass; 0/6 paper claims verified; overall INCONCLUSIVE.**
 
 ## Pages
 
 | Page |
 | --- |
 | [overview](#/overview) |
-| [verify](#/verify) |
+| [claims](#/claims) |
+| [evidence](#/evidence) |
+| [methods](#/methods) |
+| [verification](#/verification) |
+| [conclusion](#/conclusion) |
